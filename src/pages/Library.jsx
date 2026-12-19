@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import { useAuth, useLibrary } from "../context/contexts";
 import { STATUSES } from "../services/library";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
+import PosterWall from "../components/PosterWall";
 import StarRating from "../components/StarRating";
 import StatusSelect from "../components/StatusSelect";
-import { ErrorMessage, Spinner } from "../components/Feedback";
+import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
 
 const addedTime = (item) => item.addedAt?.toMillis?.() ?? 0;
 
@@ -17,8 +18,7 @@ const SORTS = {
 };
 
 const statusOf = (item) => item.status || STATUSES[0];
-const selectClass =
-  "text-sm bg-white border border-slate-200 rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-yellow-500";
+const selectClass = "field text-sm py-2 px-3";
 
 export default function Library() {
   const { user } = useAuth();
@@ -28,15 +28,22 @@ export default function Library() {
   const [sort, setSort] = useState("newest");
   const [text, setText] = useState("");
 
-  if (loading) return <Spinner />;
+  if (loading) {
+    return (
+      <div className="wrap pt-32 pb-16">
+        <SkeletonGrid />
+      </div>
+    );
+  }
 
   if (!user) {
     return (
-      <div className="text-center mt-20 space-y-8">
-        <h1 className="text-3xl font-bold">Kütüphanene Erişmek İçin Giriş Yap</h1>
+      <div className="relative min-h-[80svh] flex flex-col items-center justify-center gap-8 text-center px-4 overflow-hidden">
+        <PosterWall />
+        <h1 className="relative text-5xl sm:text-7xl max-w-3xl">Kütüphanene erişmek için giriş yap</h1>
         <Link
           to="/login"
-          className="inline-block px-8 py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition"
+          className="btn-isik relative"
         >
           Giriş Yap
         </Link>
@@ -46,11 +53,25 @@ export default function Library() {
 
   if (error) {
     return (
-      <ErrorMessage onRetry={() => window.location.reload()}>
-        Kütüphanen yüklenemedi. Sorun sürerse Firestore kurallarını kontrol et.
-      </ErrorMessage>
+      <div className="wrap pt-32">
+        <ErrorMessage onRetry={() => window.location.reload()}>
+          Kütüphanen yüklenemedi. Biraz sonra tekrar dene.
+        </ErrorMessage>
+      </div>
     );
   }
+
+  const rated = items.filter((item) => item.rating > 0);
+  const stats = [
+    { label: "İçerik", value: items.length },
+    { label: "İzlendi", value: items.filter((item) => statusOf(item) === "İzlendi").length },
+    {
+      label: "Ortalama puan",
+      value: rated.length
+        ? (rated.reduce((sum, item) => sum + item.rating, 0) / rated.length).toFixed(1)
+        : "–",
+    },
+  ];
 
   const search = text.trim().toLocaleLowerCase("tr");
   const visible = items
@@ -63,25 +84,27 @@ export default function Library() {
     .sort(SORTS[sort].compare);
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-between items-end gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-3xl font-bold">Kütüphanem</h1>
-          <p className="text-slate-500 mt-2">Kaydettiğin tüm dizi ve filmler burada.</p>
-        </div>
-        <div className="text-sm font-bold text-yellow-700 bg-yellow-100 px-4 py-2 rounded-lg whitespace-nowrap">
-          {items.length} İçerik
-        </div>
+    <div className="wrap pt-32 pb-16 space-y-8">
+      <div className="rise flex flex-wrap justify-between items-end gap-6">
+        <h1 className="text-6xl sm:text-8xl">Kütüphanem</h1>
+        <dl className="flex gap-8">
+          {stats.map(({ label, value }) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="text-sm text-los">{label}</dt>
+              <dd className="font-afis text-4xl font-extrabold text-isik">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
       {items.length === 0 ? (
-        <div className="text-center py-24 bg-white rounded-2xl shadow-sm border border-slate-100">
+        <div className="text-center py-24 bg-koltuk rounded-2xl">
           <div className="text-6xl mb-4">🍿</div>
-          <h2 className="text-xl font-bold mb-2">Kütüphanen çok ıssız</h2>
-          <p className="text-slate-500 mb-6">Henüz listene hiçbir şey eklememişsin.</p>
+          <h2 className="text-4xl mb-3">Kütüphanen çok ıssız</h2>
+          <p className="text-los mb-6">Henüz listene hiçbir şey eklememişsin.</p>
           <Link
             to="/search"
-            className="inline-block text-yellow-700 font-bold px-6 py-2 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition"
+            className="btn-isik"
           >
             Hemen bir şeyler keşfet!
           </Link>
@@ -95,11 +118,7 @@ export default function Library() {
                   key={option}
                   onClick={() => setStatus(option)}
                   aria-pressed={status === option}
-                  className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
-                    status === option
-                      ? "bg-slate-900 text-white"
-                      : "bg-white border border-slate-200 text-slate-700 hover:border-slate-400"
-                  }`}
+                  className={status === option ? "chip-on" : "chip-off"}
                 >
                   {option || "Tümü"} (
                   {option
@@ -132,13 +151,13 @@ export default function Library() {
           </div>
 
           {visible.length === 0 ? (
-            <p className="text-center text-slate-500 py-12">Bu filtrelere uyan içerik yok.</p>
+            <p className="text-center text-los py-12">Bu filtrelere uyan içerik yok.</p>
           ) : (
             <MediaGrid>
-              {visible.map((item) => (
-                <MediaCard key={item.docId} media={item}>
+              {visible.map((item, i) => (
+                <MediaCard key={item.docId} media={item} index={i}>
                   {item.personalNote && (
-                    <p className="text-xs text-slate-600 italic line-clamp-2">
+                    <p className="text-xs text-los italic line-clamp-2">
                       {item.personalNote}
                     </p>
                   )}
@@ -153,7 +172,7 @@ export default function Library() {
                   <button
                     onClick={() => remove(item)}
                     aria-label={`${item.title} içeriğini listeden kaldır`}
-                    className="absolute top-2 right-2 bg-slate-900/80 hover:bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-lg"
+                    className="absolute !mt-0 top-2 right-2 bg-salon/80 hover:bg-kadife text-perde w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-lg"
                   >
                     ✕
                   </button>

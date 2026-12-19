@@ -4,22 +4,29 @@ import { useTmdb } from "../hooks/useTmdb";
 import { tmdbPaths, toMedia } from "../services/tmdb";
 import AddButton from "../components/AddButton";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
-import { ErrorMessage, Spinner } from "../components/Feedback";
+import PosterWall from "../components/PosterWall";
+import Showcase from "../components/Showcase";
+import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
 
 function Trending({ title, mediaType }) {
   const { data, error, loading, retry } = useTmdb(tmdbPaths.trending(mediaType));
 
   return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-bold">{title}</h2>
-      {loading && <Spinner />}
+    <section className="space-y-6">
+      <div className="flex items-end justify-between gap-4">
+        <h2 className="text-4xl sm:text-5xl">{title}</h2>
+        <Link to={`/search?tip=${mediaType}`} className="text-sm font-bold text-isik hover:underline underline-offset-4 whitespace-nowrap">
+          Daha fazlası
+        </Link>
+      </div>
+      {loading && <SkeletonGrid />}
       {error && <ErrorMessage onRetry={retry}>İçerikler yüklenemedi.</ErrorMessage>}
       {data && (
         <MediaGrid>
-          {data.results.slice(0, 10).map((item) => {
+          {data.results.slice(0, 10).map((item, i) => {
             const media = toMedia(item, mediaType);
             return (
-              <MediaCard key={media.id} media={media}>
+              <MediaCard key={media.id} media={media} index={i}>
                 <AddButton media={media} />
               </MediaCard>
             );
@@ -32,40 +39,45 @@ function Trending({ title, mediaType }) {
 
 export default function Home() {
   const { items } = useLibrary();
+  const { data, loading } = useTmdb(tmdbPaths.trending("all"));
   const watching = items.filter((item) => item.status === "İzleniyor");
+  const featured = (data?.results ?? [])
+    .filter((item) => item.backdrop_path && item.media_type !== "person")
+    .slice(0, 6);
 
   return (
-    <div className="space-y-12">
-      <section className="bg-slate-900 text-white rounded-2xl px-6 py-12 sm:p-14 space-y-5">
-        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight">
-          Ne izlediğini unutma.
-        </h1>
-        <p className="text-slate-300 max-w-xl">
-          Film ve dizileri keşfet, kütüphanene ekle, puanla ve notlarını sakla.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link to="/search" className="px-6 py-3 rounded-xl font-bold bg-yellow-500 hover:bg-yellow-400 text-slate-900 transition">
-            Keşfetmeye Başla
-          </Link>
-          <Link to="/library" className="px-6 py-3 rounded-xl font-bold bg-white/10 hover:bg-white/20 transition">
-            Kütüphanem
+    <>
+      {loading && <div className="skeleton min-h-[92svh]" />}
+      {featured.length > 0 && <Showcase items={featured} />}
+
+      <div className="wrap py-16 space-y-20">
+        {watching.length > 0 && (
+          <section className="space-y-6">
+            <h2 className="text-4xl sm:text-5xl">İzlemeye devam et</h2>
+            <MediaGrid>
+              {watching.slice(0, 5).map((item, i) => (
+                <MediaCard key={item.docId} media={item} index={i} />
+              ))}
+            </MediaGrid>
+          </section>
+        )}
+
+        <Trending title="Bu hafta trend filmler" mediaType="movie" />
+        <Trending title="Bu hafta trend diziler" mediaType="tv" />
+      </div>
+
+      <section className="relative overflow-hidden py-28">
+        <PosterWall />
+        <div className="wrap relative text-center space-y-6">
+          <h2 className="text-5xl sm:text-7xl">Ne izlediğini unutma</h2>
+          <p className="text-perde/85 max-w-lg mx-auto">
+            Beğendiklerini kütüphanene ekle, puanla ve notlarını sakla.
+          </p>
+          <Link to="/library" className="btn-isik">
+            Kütüphaneme Git
           </Link>
         </div>
       </section>
-
-      {watching.length > 0 && (
-        <section className="space-y-5">
-          <h2 className="text-2xl font-bold">İzlemeye Devam Et</h2>
-          <MediaGrid>
-            {watching.slice(0, 5).map((item) => (
-              <MediaCard key={item.docId} media={item} />
-            ))}
-          </MediaGrid>
-        </section>
-      )}
-
-      <Trending title="Bu Hafta Trend Filmler" mediaType="movie" />
-      <Trending title="Bu Hafta Trend Diziler" mediaType="tv" />
-    </div>
+    </>
   );
 }

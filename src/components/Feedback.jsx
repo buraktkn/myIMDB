@@ -1,7 +1,16 @@
-export function Spinner() {
+import { MediaGrid } from "./MediaCard";
+
+export function SkeletonGrid({ count = 10 }) {
   return (
-    <div className="flex justify-center items-center h-[40vh]" role="status" aria-label="Yükleniyor">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-500" />
+    <div role="status" aria-label="Yükleniyor">
+      <MediaGrid>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="space-y-3">
+            <div className="skeleton aspect-[2/3] rounded-xl" />
+            <div className="skeleton h-4 w-3/4 rounded" />
+          </div>
+        ))}
+      </MediaGrid>
     </div>
   );
 }
@@ -9,12 +18,9 @@ export function Spinner() {
 export function ErrorMessage({ children, onRetry }) {
   return (
     <div className="text-center py-12 space-y-4" role="alert">
-      <p className="text-slate-600">{children}</p>
+      <p className="text-los">{children}</p>
       {onRetry && (
-        <button
-          onClick={onRetry}
-          className="px-6 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg transition"
-        >
+        <button onClick={onRetry} className="btn-cam">
           Tekrar Dene
         </button>
       )}

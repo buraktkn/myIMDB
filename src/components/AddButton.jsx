@@ -16,10 +16,10 @@ export default function AddButton({ media }) {
     <button
       onClick={handleAdd}
       disabled={inLibrary || saving || loading}
-      className={`w-full py-2.5 px-3 text-xs font-bold rounded transition-colors duration-200 ${
+      className={`w-full py-2.5 px-3 text-xs font-bold rounded-full transition duration-200 active:scale-95 ${
         inLibrary
-          ? "bg-green-50 text-green-700"
-          : "bg-slate-100 hover:bg-yellow-400 text-slate-800 disabled:opacity-60"
+          ? "pop bg-isik/15 text-isik"
+          : "bg-perde/10 text-perde hover:bg-isik hover:text-salon disabled:opacity-60"
       }`}
     >
       {inLibrary ? "✓ Listende" : saving ? "Ekleniyor..." : "+ Listeye Ekle"}

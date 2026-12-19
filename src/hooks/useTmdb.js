@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchTmdb } from "../services/tmdb";
+import { fetchTmdb, getCached } from "../services/tmdb";
 
 // Verilen TMDB yolunu çeker. path null ise istek atılmaz.
 // Yol değişince eski istek iptal edilir, geç gelen yanıt yenisini ezemez.
@@ -27,10 +27,12 @@ export function useTmdb(path) {
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const current = path && state.requestId === requestId ? state : {};
 
+  const data = current.data ?? (path ? getCached(path) : undefined);
+
   return {
-    data: current.data,
+    data,
     error: current.error,
-    loading: Boolean(path) && !current.data && !current.error,
+    loading: Boolean(path) && !data && !current.error,
     retry,
   };
 }

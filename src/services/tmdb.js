@@ -9,15 +9,24 @@ const client = axios.create({
 });
 
 export const tmdbPaths = {
-  search: (query) =>
-    `/search/multi?include_adult=false&query=${encodeURIComponent(query)}`,
+  search: (query, page = 1) =>
+    `/search/multi?include_adult=false&query=${encodeURIComponent(query)}&page=${page}`,
+  discover: (mediaType, genre, page = 1) =>
+    `/discover/${mediaType}?include_adult=false&sort_by=popularity.desc&with_genres=${encodeURIComponent(genre)}&page=${page}`,
+  genres: (mediaType) => `/genre/${mediaType}/list`,
   trending: (mediaType) => `/trending/${mediaType}/week`,
   details: (mediaType, id) =>
-    `/${mediaType}/${id}?append_to_response=credits,videos&include_video_language=tr,en`,
+    `/${mediaType}/${id}?append_to_response=credits,videos,recommendations&include_video_language=tr,en`,
 };
 
+// Oturum boyunca tutulur; geri dönünce sayfa beklemeden ve aynı konumda açılır.
+const cache = new Map();
+export const getCached = (path) => cache.get(path);
+
 export const fetchTmdb = async (path, signal) => {
+  if (cache.has(path)) return cache.get(path);
   const response = await client.get(path, { signal });
+  cache.set(path, response.data);
   return response.data;
 };
 

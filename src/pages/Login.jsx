@@ -2,6 +2,7 @@ import { Navigate } from "react-router-dom";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../services/firebase";
 import { useAuth, useToast } from "../context/contexts";
+import PosterWall from "../components/PosterWall";
 
 const CANCELLED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
 
@@ -28,23 +29,24 @@ export default function Login() {
   if (user) return <Navigate to="/library" replace />;
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center">
-      <div className="bg-white p-10 rounded-2xl shadow-xl max-w-md w-full text-center space-y-8">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-slate-900">myIMDB'ye Hoş Geldin</h1>
-          <p className="text-slate-500">
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden px-4 pt-20">
+      <PosterWall />
+      <div className="rise relative max-w-md w-full text-center space-y-8">
+        <div className="space-y-4">
+          <h1 className="text-6xl sm:text-7xl">Yerin hazır</h1>
+          <p className="text-perde/85">
             Kişisel film ve dizi kütüphaneni oluşturmak için giriş yap.
           </p>
         </div>
 
         <button
           onClick={handleGoogleLogin}
-          className="w-full flex items-center justify-center gap-3 bg-slate-900 hover:bg-slate-800 text-white py-3.5 px-4 rounded-xl font-medium transition duration-200"
+          className="btn w-full bg-perde text-salon hover:bg-white"
         >
           {/* Google G Logosu (SVG) */}
           <svg className="w-5 h-5" viewBox="0 0 24 24">
             <path
-              fill="currentColor"
+              fill="#4285F4"
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
             />
             <path

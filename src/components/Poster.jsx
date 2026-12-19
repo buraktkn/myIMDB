@@ -1,9 +1,9 @@
 import { imageUrl } from "../services/tmdb";
 
-export default function Poster({ path, title }) {
+export default function Poster({ path, title, eager = false }) {
   if (!path) {
     return (
-      <div className="w-full aspect-[2/3] bg-slate-200 text-slate-500 flex items-center justify-center p-4 text-center text-sm font-medium">
+      <div className="w-full aspect-[2/3] bg-cizgi text-los flex items-center justify-center p-4 text-center text-sm font-medium">
         {title}
       </div>
     );
@@ -12,8 +12,9 @@ export default function Poster({ path, title }) {
     <img
       src={imageUrl(path)}
       alt={title}
-      loading="lazy"
-      className="w-full object-cover aspect-[2/3]"
+      loading={eager ? "eager" : "lazy"}
+      decoding={eager ? "sync" : "async"}
+      className="w-full object-cover aspect-[2/3] bg-koltuk"
     />
   );
 }

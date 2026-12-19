@@ -1,10 +1,234 @@
+@import "@fontsource-variable/big-shoulders";
+@import "@fontsource-variable/instrument-sans";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  min-width: 320px;
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+@layer base {
+  html {
+    color-scheme: dark;
+    background: #120c10;
+  }
+  body {
+    @apply min-w-[320px] bg-salon text-perde font-sans antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-afis font-extrabold leading-[0.95];
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid #f5b919;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold transition duration-200 active:scale-95 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-isik {
+    @apply btn bg-isik text-salon hover:bg-[#ffd04d];
+  }
+  .btn-cam {
+    @apply btn bg-perde/10 text-perde backdrop-blur hover:bg-perde/20;
+  }
+  .field {
+    @apply bg-koltuk border border-cizgi text-perde placeholder-los rounded-lg transition focus:outline-none focus:border-isik;
+  }
+  .chip {
+    @apply px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap border transition duration-200 active:scale-95;
+  }
+  .chip-on {
+    @apply chip bg-isik border-isik text-salon;
+  }
+  .chip-off {
+    @apply chip border-cizgi text-los hover:text-perde hover:border-los;
+  }
+}
+
+/* --- Kart: görünür olunca yükselir, fareye doğru eğilir --- */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px) scale(0.96);
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.reveal[data-seen] {
+  opacity: 1;
+  transform: none;
+}
+
+.tilt {
+  position: relative;
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.35s ease-out,
+    box-shadow 0.35s ease-out;
+}
+.tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgb(255 236 190 / 0.35),
+    transparent 55%
+  );
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .tilt:hover {
+    box-shadow: 0 24px 50px -16px rgb(245 185 25 / 0.35);
+  }
+  .tilt:hover::after {
+    opacity: 1;
+  }
+}
+
+/* --- Afiş duvarı --- */
+.wall {
+  position: absolute;
+  inset: -30% -10%;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  transform: rotate(-8deg);
+}
+.wall-column {
+  flex: 0 0 clamp(90px, 11vw, 170px);
+  animation: wall-scroll 70s linear infinite;
+}
+.wall-column:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 90s;
+}
+.wall-column img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 0.6rem;
+  margin-bottom: 1rem;
+}
+@keyframes wall-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* --- Vitrin --- */
+.backdrop {
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.2s ease-in-out;
+}
+.backdrop[data-active="true"] {
+  opacity: 1;
+}
+.backdrop img {
+  animation: drift 16s ease-out both;
+}
+@keyframes drift {
+  from {
+    transform: scale(1.12) translateX(1.5%);
+  }
+}
+.rise > * {
+  animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.rise > :nth-child(2) {
+  animation-delay: 90ms;
+}
+.rise > :nth-child(3) {
+  animation-delay: 180ms;
+}
+.rise > :nth-child(n + 4) {
+  animation-delay: 270ms;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.progress {
+  transform-origin: left;
+  animation: progress linear both;
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* --- Küçük tepkiler --- */
+.pop {
+  animation: pop 0.45s cubic-bezier(0.34, 1.8, 0.6, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+.skeleton {
+  background: linear-gradient(100deg, #1f161b 35%, #33252c 50%, #1f161b 65%) 0 0 / 250% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+.ring-value {
+  animation: ring 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(8 5 7 / 0.88);
+  backdrop-filter: blur(6px);
+}
+dialog[open] {
+  animation: rise 0.4s ease-out;
+}
+
+/* --- Sayfa geçişi: afiş karttan detaya büyür --- */
+::view-transition-group(poster) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
 }

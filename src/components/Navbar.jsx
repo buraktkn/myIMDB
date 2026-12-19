@@ -5,8 +5,8 @@ import { auth } from "../services/firebase";
 import { useAuth, useToast } from "../context/contexts";
 
 const linkClass = ({ isActive }) =>
-  `text-sm font-medium hover:text-yellow-600 transition ${
-    isActive ? "text-yellow-600" : "text-slate-700"
+  `text-sm font-medium hover:text-isik transition ${
+    isActive ? "text-isik" : "text-perde"
   }`;
 
 export default function Navbar() {
@@ -30,19 +30,19 @@ export default function Navbar() {
   const name = user?.displayName || user?.email || "Kullanıcı";
 
   return (
-    <nav className="fixed top-0 left-0 w-full z-40 bg-white shadow-sm border-b border-slate-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between">
+    <nav className="fixed top-0 left-0 w-full z-40 bg-salon/80 backdrop-blur-lg border-b border-perde/10">
+      <div className="wrap py-3 flex flex-wrap items-center justify-between">
         <Link
           to="/"
           onClick={close}
-          className="text-3xl font-bold tracking-tight text-slate-950 hover:text-yellow-600 transition duration-150"
+          className="font-afis text-3xl font-black hover:text-isik transition duration-150"
         >
-          myIMDB
+          my<span className="text-isik">IMDB</span>
         </Link>
 
         <button
           onClick={() => setOpen(!open)}
-          className="md:hidden w-10 h-10 text-2xl text-slate-700"
+          className="md:hidden w-10 h-10 text-2xl"
           aria-label="Menü"
           aria-expanded={open}
           aria-controls="ana-menu"
@@ -62,7 +62,7 @@ export default function Navbar() {
           </NavLink>
 
           {user ? (
-            <div className="flex items-center gap-4 md:pl-6 md:border-l border-slate-200">
+            <div className="flex items-center gap-4 md:pl-6 md:border-l border-cizgi">
               <img
                 src={
                   user.photoURL ||
@@ -70,14 +70,14 @@ export default function Navbar() {
                 }
                 alt=""
                 referrerPolicy="no-referrer"
-                className="w-8 h-8 rounded-full border border-slate-200"
+                className="w-8 h-8 rounded-full border border-cizgi"
               />
-              <span className="text-sm font-semibold text-slate-700">
+              <span className="text-sm font-semibold">
                 {name.split(" ")[0]}
               </span>
               <button
                 onClick={handleLogout}
-                className="text-xs font-bold text-red-500 hover:text-red-700 transition"
+                className="text-xs font-bold text-los hover:text-perde transition"
               >
                 Çıkış
               </button>
@@ -87,7 +87,7 @@ export default function Navbar() {
               <Link
                 to="/login"
                 onClick={close}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold bg-yellow-500 text-white shadow-sm hover:bg-yellow-600 transition"
+                className="btn-isik !px-5 !py-2 text-sm"
               >
                 Giriş Yap
               </Link>

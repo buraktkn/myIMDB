@@ -26,8 +26,9 @@ export default function ToastProvider({ children }) {
       >
         {toast && (
           <div
-            className={`pointer-events-auto flex items-center gap-4 px-5 py-3 rounded-xl shadow-xl text-sm font-medium text-white ${
-              toast.type === "error" ? "bg-red-600" : "bg-slate-900"
+            key={toast.message}
+            className={`pointer-events-auto pop flex items-center gap-4 px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold ${
+              toast.type === "error" ? "bg-kadife text-white" : "bg-perde text-salon"
             }`}
           >
             <span>{toast.message}</span>
@@ -37,7 +38,7 @@ export default function ToastProvider({ children }) {
                   setToast(null);
                   toast.action.onClick();
                 }}
-                className="font-bold text-yellow-400 hover:text-yellow-300 whitespace-nowrap"
+                className="font-bold underline underline-offset-4 whitespace-nowrap"
               >
                 {toast.action.label}
               </button>
