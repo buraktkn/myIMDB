@@ -1,23 +1,31 @@
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../services/firebase";
+import { useAuth, useToast } from "../context/contexts";
+
+const CANCELLED = ["auth/popup-closed-by-user", "auth/cancelled-popup-request"];
 
 export default function Login() {
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const showToast = useToast();
 
   const handleGoogleLogin = async () => {
     try {
-      // Firebase'in açılır pencere (popup) ile Google girişini tetikliyoruz
-      const result = await signInWithPopup(auth, googleProvider);
-      console.log("Giriş Başarılı! Kullanıcı:", result.user.displayName);
-      
-      // Giriş başarılı olursa kullanıcıyı Kütüphanem sayfasına yönlendiriyoruz
-      navigate("/library");
+      await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      console.error("Giriş Hatası:", error.message);
-      alert("Giriş yaparken bir hata oluştu.");
+      if (CANCELLED.includes(error.code)) return;
+      console.error("Giriş hatası:", error.code);
+      showToast(
+        error.code === "auth/popup-blocked"
+          ? "Tarayıcın giriş penceresini engelledi. Açılır pencerelere izin ver."
+          : "Giriş yaparken bir hata oluştu.",
+        { type: "error" },
+      );
     }
   };
+
+  // Giriş tamamlanınca (veya zaten girişliyse) kütüphaneye geç
+  if (user) return <Navigate to="/library" replace />;
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center">
@@ -54,10 +62,6 @@ export default function Login() {
           </svg>
           Google ile Giriş Yap
         </button>
-
-        <p className="text-xs text-slate-400">
-          Giriş yaparak kullanım koşullarını kabul etmiş olursun.
-        </p>
       </div>
     </div>
   );

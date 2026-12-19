@@ -1,16 +1,31 @@
-# React + Vite
+# myIMDB
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Film ve dizileri keşfedip kişisel kütüphanende takip ettiğin React uygulaması.
 
-Currently, two official plugins are available:
+- Haftanın trend film ve dizileri, TMDB araması
+- Detay sayfası: özet, oyuncular, fragman
+- Google ile giriş ve kişisel kütüphane
+- İzleme durumu, 5 yıldızlı puan, kişisel not
+- Filtreleme ve sıralama
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React 19, Vite, Tailwind CSS, Firebase (Auth + Firestore) ve TMDB API kullanır.
 
-## React Compiler
+## Kurulum
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+cp .env.example .env   # değerleri doldur
+npm run dev
+```
 
-## Expanding the ESLint configuration
+1. [TMDB](https://www.themoviedb.org/settings/api) üzerinden API anahtarı al.
+2. Firebase'de bir web uygulaması oluştur, Authentication altında Google girişini aç.
+3. Firestore veritabanını oluştur ve `firestore.rules` içeriğini Rules sekmesinde yayınla.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+`.env` dosyasını commit'leme. `VITE_` ile başlayan değerler derlenen siteye gömülür.
+
+## Yayınlama
+
+Netlify: build komutu `npm run build`, klasör `dist`. `.env` içindeki değişkenleri
+Netlify ortam değişkenlerine, site adresini de Firebase Authentication'daki
+yetkili alan adlarına ekle.

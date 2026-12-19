@@ -2,14 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Okunabilirlik için global düzeltme */
 body {
-  margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
-  min-height: 100vh;
-  background-color: #f8fafc; /* Hafif aydınlık arka plan */
-  color: #0f172a; /* Koyu metin */
+  background-color: #f8fafc;
+  color: #0f172a;
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
 }

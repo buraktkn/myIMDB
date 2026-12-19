@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+# Ortam degiskenleri
+.env
+.env.*
+!.env.example
