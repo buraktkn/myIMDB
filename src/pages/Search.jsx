@@ -4,6 +4,7 @@ import { useTmdb } from "../hooks/useTmdb";
 import { tmdbPaths, toMedia } from "../services/tmdb";
 import { mediaKey } from "../services/library";
 import AddButton from "../components/AddButton";
+import DiscoverFilters from "../components/DiscoverFilters";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import PosterWall from "../components/PosterWall";
 import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
@@ -73,6 +74,8 @@ export default function Search() {
   const query = searchParams.get("q") ?? "";
   const type = searchParams.get("tip") === "tv" ? "tv" : "movie";
   const genre = searchParams.get("tur") ?? "";
+  const age = searchParams.get("yas") ?? "";
+  const platforms = (searchParams.get("platform") ?? "").split(",").filter(Boolean);
   const [input, setInput] = useState(query);
   const genres = useTmdb(tmdbPaths.genres(type)).data?.genres ?? [];
 
@@ -81,22 +84,42 @@ export default function Search() {
     if (next === query) return;
     const timer = setTimeout(
       () =>
-        setSearchParams(next ? { q: next } : {}, {
-          replace: true,
-          preventScrollReset: true,
-        }),
+        setSearchParams(
+          (current) => {
+            if (next) current.set("q", next);
+            else current.delete("q");
+            return current;
+          },
+          { replace: true, preventScrollReset: true },
+        ),
       500,
     );
     return () => clearTimeout(timer);
   }, [input, query, setSearchParams]);
 
-  const browse = (tip, tur) => {
+  // Verilen filtreleri değiştirir, diğerlerini korur; boş değer filtreyi kaldırır
+  const browse = (changes) => {
     setInput("");
-    setSearchParams(tur ? { tip, tur } : { tip }, {
-      replace: true,
-      preventScrollReset: true,
-    });
+    setSearchParams(
+      (current) => {
+        current.delete("q");
+        Object.entries(changes).forEach(([key, value]) =>
+          value ? current.set(key, value) : current.delete(key),
+        );
+        return current;
+      },
+      { replace: true, preventScrollReset: true },
+    );
   };
+
+  const changeFilters = (changes) => {
+    const params = {};
+    if ("age" in changes) params.yas = changes.age;
+    if ("platforms" in changes) params.platform = changes.platforms.join(",");
+    browse(params);
+  };
+
+  const filters = { genre, age, platforms };
 
   const genreName = genres.find((g) => String(g.id) === genre)?.name;
 
@@ -144,7 +167,8 @@ export default function Search() {
                 {Object.entries(TYPES).map(([key, label]) => (
                   <button
                     key={key}
-                    onClick={() => browse(key)}
+                    // Tür ve yaş sınıfları film ve dizide farklı
+                    onClick={() => browse({ tip: key, tur: "", yas: "" })}
                     aria-pressed={type === key}
                     className={type === key ? "chip-on" : "chip-off"}
                   >
@@ -156,7 +180,7 @@ export default function Search() {
                 {[{ id: "", name: "Tüm türler" }, ...genres].map(({ id, name }) => (
                   <button
                     key={id}
-                    onClick={() => browse(type, id)}
+                    onClick={() => browse({ tur: String(id) })}
                     aria-pressed={genre === String(id)}
                     className={genre === String(id) ? "chip-on" : "chip-off"}
                   >
@@ -164,16 +188,22 @@ export default function Search() {
                   </button>
                 ))}
               </div>
+              <DiscoverFilters
+                type={type}
+                age={age}
+                platforms={platforms}
+                onChange={changeFilters}
+              />
             </div>
             <h2 className="text-4xl sm:text-5xl">
               {genreName ? `${genreName}: popüler ` : "Popüler "}
               {type === "movie" ? "filmler" : "diziler"}
             </h2>
             <Results
-              key={`${type}-${genre}`}
+              key={tmdbPaths.discover(type, filters)}
               mediaType={type}
-              getPath={(page) => tmdbPaths.discover(type, genre, page)}
-              emptyText="Bu türde içerik bulunamadı."
+              getPath={(page) => tmdbPaths.discover(type, filters, page)}
+              emptyText="Bu filtrelere uyan içerik bulunamadı."
             />
           </>
         )}

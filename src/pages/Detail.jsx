@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useLibrary } from "../context/contexts";
 import { useTmdb } from "../hooks/useTmdb";
-import { imageUrl, tmdbPaths, toMedia } from "../services/tmdb";
+import { ageRating, imageUrl, REGION, tmdbPaths, toMedia } from "../services/tmdb";
 import AddButton from "../components/AddButton";
 import EpisodeTracker from "../components/EpisodeTracker";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
@@ -11,6 +11,7 @@ import ScoreRing from "../components/ScoreRing";
 import StarRating from "../components/StarRating";
 import StatusSelect from "../components/StatusSelect";
 import Trailer from "../components/Trailer";
+import WatchProviders from "../components/WatchProviders";
 import { ErrorMessage } from "../components/Feedback";
 import NotFound from "./NotFound";
 
@@ -77,6 +78,7 @@ export default function Detail({ mediaType }) {
   const facts = [
     mediaType === "movie" ? "Film" : "Dizi",
     media?.year,
+    data && ageRating(data),
     data?.runtime ? `${data.runtime} dk` : null,
     data?.number_of_seasons ? `${data.number_of_seasons} sezon` : null,
   ].filter(Boolean);
@@ -150,6 +152,7 @@ export default function Detail({ mediaType }) {
                     <span className="font-bold">{directors.map((d) => d.name).join(", ")}</span>
                   </p>
                 )}
+                <WatchProviders region={data["watch/providers"]?.results?.[REGION]} />
               </div>
             )}
 

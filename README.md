@@ -5,6 +5,8 @@ Film ve dizileri keşfedip kişisel kütüphanende takip ettiğin React uygulama
 - Haftanın trend film ve dizileri, TMDB araması
 - Detay sayfası: özet, oyuncular, fragman
 - Google ile giriş ve kişisel kütüphane
+- Türkiye'de hangi platformda izlenebileceği (JustWatch verisi)
+- Tür, platform ve yaş filtresi
 - Dizilerde sezon ve bölüm takibi
 - Yüksek puanlara göre "Senin için" önerileri
 - İzleme durumu, 5 yıldızlı puan, kişisel not
