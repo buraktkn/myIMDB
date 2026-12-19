@@ -13,6 +13,8 @@ export const tmdbPaths = {
     `/search/multi?include_adult=false&query=${encodeURIComponent(query)}&page=${page}`,
   discover: (mediaType, genre, page = 1) =>
     `/discover/${mediaType}?include_adult=false&sort_by=popularity.desc&with_genres=${encodeURIComponent(genre)}&page=${page}`,
+  season: (id, season) => `/tv/${id}/season/${season}`,
+  recommendations: (mediaType, id) => `/${mediaType}/${id}/recommendations`,
   genres: (mediaType) => `/genre/${mediaType}/list`,
   trending: (mediaType) => `/trending/${mediaType}/week`,
   details: (mediaType, id) =>

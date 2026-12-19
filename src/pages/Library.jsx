@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useLibrary } from "../context/contexts";
 import { STATUSES } from "../services/library";
+import EpisodeProgress from "../components/EpisodeProgress";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import PosterWall from "../components/PosterWall";
 import StarRating from "../components/StarRating";
@@ -161,6 +162,7 @@ export default function Library() {
                       {item.personalNote}
                     </p>
                   )}
+                  {item.progress && <EpisodeProgress progress={item.progress} />}
                   <StatusSelect
                     value={item.status}
                     onChange={(value) => update(item, { status: value })}

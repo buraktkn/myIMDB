@@ -4,6 +4,7 @@ import { useLibrary } from "../context/contexts";
 import { useTmdb } from "../hooks/useTmdb";
 import { imageUrl, tmdbPaths, toMedia } from "../services/tmdb";
 import AddButton from "../components/AddButton";
+import EpisodeTracker from "../components/EpisodeTracker";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import Poster from "../components/Poster";
 import ScoreRing from "../components/ScoreRing";
@@ -181,6 +182,15 @@ export default function Detail({ mediaType }) {
             )}
           </div>
         </div>
+
+        {mediaType === "tv" && data && item && (
+          <EpisodeTracker
+            key={item.docId}
+            show={data}
+            item={item}
+            onUpdate={(changes) => update(item, changes)}
+          />
+        )}
 
         {cast.length > 0 && (
           <section className="space-y-6">

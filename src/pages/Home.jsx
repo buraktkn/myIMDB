@@ -3,7 +3,9 @@ import { useLibrary } from "../context/contexts";
 import { useTmdb } from "../hooks/useTmdb";
 import { tmdbPaths, toMedia } from "../services/tmdb";
 import AddButton from "../components/AddButton";
+import ForYou from "../components/ForYou";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
+import EpisodeProgress from "../components/EpisodeProgress";
 import PosterWall from "../components/PosterWall";
 import Showcase from "../components/Showcase";
 import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
@@ -38,7 +40,7 @@ function Trending({ title, mediaType }) {
 }
 
 export default function Home() {
-  const { items } = useLibrary();
+  const { items, loading: libraryLoading } = useLibrary();
   const { data, loading } = useTmdb(tmdbPaths.trending("all"));
   const watching = items.filter((item) => item.status === "İzleniyor");
   const featured = (data?.results ?? [])
@@ -56,11 +58,15 @@ export default function Home() {
             <h2 className="text-4xl sm:text-5xl">İzlemeye devam et</h2>
             <MediaGrid>
               {watching.slice(0, 5).map((item, i) => (
-                <MediaCard key={item.docId} media={item} index={i} />
+                <MediaCard key={item.docId} media={item} index={i}>
+                  {item.progress && <EpisodeProgress progress={item.progress} />}
+                </MediaCard>
               ))}
             </MediaGrid>
           </section>
         )}
+
+        {!libraryLoading && items.length > 0 && <ForYou items={items} />}
 
         <Trending title="Bu hafta trend filmler" mediaType="movie" />
         <Trending title="Bu hafta trend diziler" mediaType="tv" />
