@@ -63,7 +63,7 @@ export default function Showcase({ items }) {
 
       <div className="wrap relative pt-32 pb-28 lg:pb-10 space-y-10">
         <div key={item.id} className="rise max-w-2xl space-y-5">
-          <h1 className="title-reveal text-6xl sm:text-8xl lg:text-9xl line-clamp-3 pb-1">{media.title}</h1>
+          <h2 className="title-reveal text-6xl sm:text-8xl lg:text-9xl line-clamp-3 pb-1">{media.title}</h2>
           <p className="font-semibold text-isik">
             {[
               media.media_type === "movie" ? "Film" : "Dizi",

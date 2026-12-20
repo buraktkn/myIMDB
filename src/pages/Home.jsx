@@ -9,6 +9,7 @@ import EpisodeProgress from "../components/EpisodeProgress";
 import PosterWall from "../components/PosterWall";
 import Curtain from "../components/Curtain";
 import Showcase from "../components/Showcase";
+import Universe from "../components/Universe";
 import TopTen from "../components/TopTen";
 import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
 
@@ -52,8 +53,12 @@ export default function Home() {
   return (
     <>
       <Curtain />
-      {loading && <div className="skeleton min-h-[92svh]" />}
-      {featured.length > 0 && <Showcase items={featured} />}
+      {loading && <div className="min-h-[100svh]" />}
+      {featured.length > 0 && (
+        <Universe>
+          <Showcase items={featured} />
+        </Universe>
+      )}
 
       <div className="wrap py-16 space-y-20">
         {watching.length > 0 && (
