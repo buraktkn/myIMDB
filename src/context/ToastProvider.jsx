@@ -22,7 +22,7 @@ export default function ToastProvider({ children }) {
       {children}
       <div
         role="status"
-        className="fixed bottom-6 inset-x-4 z-50 flex justify-center pointer-events-none"
+        className="fixed bottom-28 lg:bottom-6 inset-x-4 z-50 flex justify-center pointer-events-none"
       >
         {toast && (
           <div

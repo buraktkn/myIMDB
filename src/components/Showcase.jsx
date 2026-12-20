@@ -4,6 +4,15 @@ import { imageUrl, toMedia } from "../services/tmdb";
 import AddButton from "./AddButton";
 
 const DURATION = 8000;
+// Fare konumu: arka plan ters yöne kayar, projektör ışığı fareyi izler
+const handlePointer = (event) => {
+  if (event.pointerType !== "mouse") return;
+  const el = event.currentTarget;
+  const box = el.getBoundingClientRect();
+  el.style.setProperty("--px", (event.clientX - box.left) / box.width - 0.5);
+  el.style.setProperty("--py", (event.clientY - box.top) / box.height - 0.5);
+};
+
 const prefersStill = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -30,8 +39,10 @@ export default function Showcase({ items }) {
   return (
     <section
       aria-label="Haftanın öne çıkanları"
-      className="relative min-h-[92svh] flex flex-col justify-end overflow-hidden"
+      onPointerMove={handlePointer}
+      className="showcase relative min-h-[100svh] flex flex-col justify-end overflow-hidden"
     >
+      <div className="showcase-stage absolute inset-0 isolate">
       {items.map(
         (entry, i) =>
           isNear(i) && (
@@ -45,12 +56,14 @@ export default function Showcase({ items }) {
             </div>
           ),
       )}
+      </div>
+      <div className="showcase-beam" />
       <div className="absolute inset-0 bg-gradient-to-t from-salon via-salon/55 to-salon/10" />
       <div className="absolute inset-0 bg-gradient-to-r from-salon/85 via-salon/30 to-transparent" />
 
-      <div className="wrap relative pt-32 pb-10 space-y-10">
+      <div className="wrap relative pt-32 pb-28 lg:pb-10 space-y-10">
         <div key={item.id} className="rise max-w-2xl space-y-5">
-          <h1 className="text-6xl sm:text-7xl lg:text-8xl line-clamp-3 pb-1">{media.title}</h1>
+          <h1 className="title-reveal text-6xl sm:text-8xl lg:text-9xl line-clamp-3 pb-1">{media.title}</h1>
           <p className="font-semibold text-isik">
             {[
               media.media_type === "movie" ? "Film" : "Dizi",

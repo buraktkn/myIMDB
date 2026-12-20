@@ -11,6 +11,9 @@ const client = axios.create({
 // Platform ve yaş sınıfı bilgileri bu ülkeye göre alınır
 export const REGION = "TR";
 
+// Az oy almış yapımlar ortalamayı yanıltır; listeye girmek için gereken en az oy
+const TOP_MIN_VOTES = { movie: 8000, tv: 2500 };
+
 export const tmdbPaths = {
   search: (query, page = 1) =>
     `/search/multi?include_adult=false&query=${encodeURIComponent(query)}&page=${page}`,
@@ -37,6 +40,8 @@ export const tmdbPaths = {
   season: (id, season) => `/tv/${id}/season/${season}`,
   recommendations: (mediaType, id) => `/${mediaType}/${id}/recommendations`,
   genres: (mediaType) => `/genre/${mediaType}/list`,
+  top: (mediaType, page = 1) =>
+    `/discover/${mediaType}?include_adult=false&sort_by=vote_average.desc&vote_count.gte=${TOP_MIN_VOTES[mediaType]}&page=${page}`,
   trending: (mediaType) => `/trending/${mediaType}/week`,
   details: (mediaType, id) =>
     `/${mediaType}/${id}?append_to_response=credits,videos,recommendations,watch/providers,${mediaType === "movie" ? "release_dates" : "content_ratings"}&include_video_language=tr,en`,

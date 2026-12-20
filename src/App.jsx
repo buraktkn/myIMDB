@@ -13,6 +13,7 @@ import Search from "./pages/Search";
 import Library from "./pages/Library";
 import Detail from "./pages/Detail";
 import Login from "./pages/Login";
+import Top from "./pages/Top";
 import NotFound from "./pages/NotFound";
 
 function Layout() {
@@ -26,7 +27,7 @@ function Layout() {
             <main className="flex-1">
               <Outlet />
             </main>
-            <footer className="text-center text-xs text-los p-8">
+            <footer className="text-center text-xs text-los p-8 pb-32 lg:pb-8">
               Bu ürün TMDB API'sini kullanır ancak TMDB tarafından onaylanmamış
               veya sertifikalandırılmamıştır.
             </footer>
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/search", element: <Search /> },
+      { path: "/top", element: <Top /> },
       { path: "/library", element: <Library /> },
       { path: "/movie/:id", element: <Detail key="movie" mediaType="movie" /> },
       { path: "/tv/:id", element: <Detail key="tv" mediaType="tv" /> },

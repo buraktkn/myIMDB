@@ -1,20 +1,74 @@
-import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../services/firebase";
 import { useAuth, useToast } from "../context/contexts";
+import Icon from "./Icon";
 
-const linkClass = ({ isActive }) =>
-  `text-sm font-medium hover:text-isik transition ${
-    isActive ? "text-isik" : "text-perde"
-  }`;
+const LINKS = [
+  { to: "/", label: "Ana Sayfa", icon: "home" },
+  { to: "/search", label: "Keşfet", icon: "compass" },
+  { to: "/top", label: "Top 100", icon: "trophy" },
+  { to: "/library", label: "Kütüphanem", icon: "library" },
+];
 
-export default function Navbar() {
-  const { user, loading } = useAuth();
+// Aktif sekmenin arkasındaki ışık, sekme değişince yenisine kayar.
+function Tabs({ className, linkClass }) {
+  const { pathname } = useLocation();
+  const active = LINKS.findIndex(({ to }) => to === pathname);
+
+  return (
+    <div className={`relative grid grid-cols-4 ${className}`}>
+      <span
+        aria-hidden="true"
+        className="nav-light"
+        style={{
+          transform: `translateX(${Math.max(active, 0) * 100}%)`,
+          opacity: active < 0 ? 0 : 1,
+        }}
+      />
+      {LINKS.map(({ to, label, icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end
+          className={({ isActive }) =>
+            `relative flex items-center justify-center whitespace-nowrap font-semibold rounded-full transition-colors duration-300 ${linkClass} ${
+              isActive ? "text-salon" : "text-perde/80 hover:text-perde"
+            }`
+          }
+        >
+          <Icon name={icon} />
+          {label}
+        </NavLink>
+      ))}
+    </div>
+  );
+}
+
+function UserMenu({ user }) {
+  const ref = useRef(null);
   const showToast = useToast();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  const name = user.displayName || user.email || "Kullanıcı";
+  const close = () => ref.current?.removeAttribute("open");
+
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      if (!ref.current?.contains(event.target)) close();
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || !ref.current?.open) return;
+      close();
+      ref.current.querySelector("summary").focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   const handleLogout = async () => {
     close();
@@ -27,74 +81,118 @@ export default function Navbar() {
     }
   };
 
-  const name = user?.displayName || user?.email || "Kullanıcı";
+  return (
+    <details ref={ref} className="relative">
+      <summary
+        aria-label="Hesap menüsü"
+        className="list-none [&::-webkit-details-marker]:hidden cursor-pointer rounded-full"
+      >
+        <img
+          src={
+            user.photoURL ||
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}`
+          }
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-11 h-11 rounded-full border-2 border-perde/20 hover:border-isik transition"
+        />
+      </summary>
+      <div className="nav-menu absolute right-0 top-full mt-3 w-60 p-2 rounded-2xl bg-koltuk border border-cizgi shadow-2xl">
+        <p className="px-3 pt-2 pb-3 font-bold truncate">{name}</p>
+        <Link
+          to="/library"
+          onClick={close}
+          className="block px-3 py-3 rounded-xl text-sm font-semibold hover:bg-perde/10 transition"
+        >
+          Kütüphanem
+        </Link>
+        <button
+          onClick={handleLogout}
+          className="w-full text-left px-3 py-3 rounded-xl text-sm font-semibold text-los hover:bg-perde/10 hover:text-perde transition"
+        >
+          Çıkış Yap
+        </button>
+      </div>
+    </details>
+  );
+}
+
+export default function Navbar() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // "/" tuşu her sayfadan aramaya götürür
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.target.closest?.("input, textarea, select, dialog[open]")) return;
+      event.preventDefault();
+      navigate("/search", { state: { focusSearch: true } });
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
 
   return (
-    <nav className="fixed top-0 left-0 w-full z-40 bg-salon/80 backdrop-blur-lg border-b border-perde/10">
-      <div className="wrap py-3 flex flex-wrap items-center justify-between">
-        <Link
-          to="/"
-          onClick={close}
-          className="font-afis text-3xl font-black hover:text-isik transition duration-150"
-        >
-          my<span className="text-isik">IMDB</span>
-        </Link>
+    <>
+      <header className="nav fixed top-0 inset-x-0 z-40" data-scrolled={scrolled}>
+        <div className="wrap h-20 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+          <Link
+            to="/"
+            aria-label="myIMDB ana sayfa"
+            className="nav-logo justify-self-start font-afis text-4xl font-black"
+          >
+            my<span className="text-isik">IMDB</span>
+          </Link>
 
-        <button
-          onClick={() => setOpen(!open)}
-          className="md:hidden w-10 h-10 text-2xl"
-          aria-label="Menü"
-          aria-expanded={open}
-          aria-controls="ana-menu"
-        >
-          {open ? "✕" : "☰"}
-        </button>
+          <nav aria-label="Ana menü" className="hidden lg:block">
+            <Tabs
+              className="p-1.5 rounded-full bg-koltuk/80 backdrop-blur-xl border border-perde/15 shadow-2xl"
+              linkClass="gap-2 px-5 h-11 text-sm"
+            />
+          </nav>
 
-        <div
-          id="ana-menu"
-          className={`${open ? "flex" : "hidden"} w-full flex-col items-start gap-4 pt-4 md:flex md:w-auto md:flex-row md:items-center md:gap-6 md:pt-0`}
-        >
-          <NavLink to="/search" onClick={close} className={linkClass}>
-            Keşfet
-          </NavLink>
-          <NavLink to="/library" onClick={close} className={linkClass}>
-            Kütüphanem
-          </NavLink>
-
-          {user ? (
-            <div className="flex items-center gap-4 md:pl-6 md:border-l border-cizgi">
-              <img
-                src={
-                  user.photoURL ||
-                  `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}`
-                }
-                alt=""
-                referrerPolicy="no-referrer"
-                className="w-8 h-8 rounded-full border border-cizgi"
-              />
-              <span className="text-sm font-semibold">
-                {name.split(" ")[0]}
-              </span>
-              <button
-                onClick={handleLogout}
-                className="text-xs font-bold text-los hover:text-perde transition"
-              >
-                Çıkış
-              </button>
-            </div>
-          ) : (
-            !loading && (
-              <Link
-                to="/login"
-                onClick={close}
-                className="btn-isik !px-5 !py-2 text-sm"
-              >
-                Giriş Yap
-              </Link>
-            )
-          )}
+          <div className="col-start-3 justify-self-end flex items-center gap-3">
+            <Link
+              to="/search"
+              state={{ focusSearch: true }}
+              aria-label="Film veya dizi ara"
+              title="Ara ( / )"
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-koltuk/80 backdrop-blur-xl border border-perde/15 hover:bg-isik hover:text-salon hover:border-isik transition duration-200"
+            >
+              <Icon name="search" />
+            </Link>
+            {user ? (
+              <UserMenu user={user} />
+            ) : (
+              !loading && (
+                <Link to="/login" className="btn-isik !px-5 h-11 !py-0 text-sm whitespace-nowrap">
+                  Giriş Yap
+                </Link>
+              )
+            )}
+          </div>
         </div>
-      </div>
-    </nav>
+      </header>
+
+      {/* Telefon ve tablette başparmağın ulaştığı yerde */}
+      <nav
+        aria-label="Ana menü"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
+      >
+        <Tabs
+          className="pointer-events-auto max-w-md mx-auto p-1.5 rounded-[1.6rem] bg-koltuk/90 backdrop-blur-xl border border-perde/15 shadow-2xl"
+          linkClass="flex-col gap-0.5 h-14 text-[11px] !rounded-[1.25rem]"
+        />
+      </nav>
+    </>
   );
 }

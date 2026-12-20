@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { useTmdb } from "../hooks/useTmdb";
 import { tmdbPaths, toMedia } from "../services/tmdb";
 import { mediaKey } from "../services/library";
@@ -77,7 +77,14 @@ export default function Search() {
   const age = searchParams.get("yas") ?? "";
   const platforms = (searchParams.get("platform") ?? "").split(",").filter(Boolean);
   const [input, setInput] = useState(query);
+  const inputRef = useRef(null);
+  const location = useLocation();
   const genres = useTmdb(tmdbPaths.genres(type)).data?.genres ?? [];
+
+  // Menüdeki büyüteç veya "/" tuşuyla gelindiyse imleç hazır olsun
+  useEffect(() => {
+    if (location.state?.focusSearch) inputRef.current?.focus();
+  }, [location.key, location.state]);
 
   useEffect(() => {
     const next = input.trim();
@@ -138,6 +145,7 @@ export default function Search() {
             </h1>
             <div className="max-w-2xl mx-auto">
               <input
+                ref={inputRef}
                 type="search"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

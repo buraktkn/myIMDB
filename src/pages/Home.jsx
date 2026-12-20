@@ -7,7 +7,9 @@ import ForYou from "../components/ForYou";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import EpisodeProgress from "../components/EpisodeProgress";
 import PosterWall from "../components/PosterWall";
+import Curtain from "../components/Curtain";
 import Showcase from "../components/Showcase";
+import TopTen from "../components/TopTen";
 import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
 
 function Trending({ title, mediaType }) {
@@ -49,6 +51,7 @@ export default function Home() {
 
   return (
     <>
+      <Curtain />
       {loading && <div className="skeleton min-h-[92svh]" />}
       {featured.length > 0 && <Showcase items={featured} />}
 
@@ -69,6 +72,7 @@ export default function Home() {
         {!libraryLoading && items.length > 0 && <ForYou items={items} />}
 
         <Trending title="Bu hafta trend filmler" mediaType="movie" />
+        <TopTen />
         <Trending title="Bu hafta trend diziler" mediaType="tv" />
       </div>
 
