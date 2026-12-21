@@ -57,7 +57,7 @@ export default function TopFan({ list, mediaType, active, onActive }) {
           <span className="text-isik">{active + 1}.</span> {current.title}
           <span className="text-los">
             {" "}
-            · {current.year} · ★ {items[active].vote_average.toFixed(1)}
+            · {current.year} · IMDb {items[active].vote_average.toFixed(1)}
           </span>
         </p>
       )}

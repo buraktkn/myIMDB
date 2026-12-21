@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
-import { useTmdb } from "../hooks/useTmdb";
-import { tmdbPaths, toMedia } from "../services/tmdb";
+import { toMedia } from "../services/tmdb";
+import imdbTop from "../data/imdbTop.json";
 import MediaCard from "./MediaCard";
 
 // Dev sıra numaralı, yana kayan ilk 10 şeridi.
 export default function TopTen() {
-  const { data } = useTmdb(tmdbPaths.top("movie"));
-  if (!data) return null;
 
   return (
     <section className="space-y-6">
@@ -20,7 +18,7 @@ export default function TopTen() {
         </Link>
       </div>
       <ol className="strip flex gap-2 sm:gap-4 overflow-x-auto snap-x pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        {data.results.slice(0, 10).map((item, i) => (
+        {imdbTop.movie.slice(0, 10).map((item, i) => (
           <li key={item.id} className="relative shrink-0 snap-start scroll-ml-4 sm:scroll-ml-8 pl-14 sm:pl-24">
             <span aria-hidden="true" className="rank-giant">
               {i + 1}

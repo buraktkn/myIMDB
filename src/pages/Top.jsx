@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth, useLibrary } from "../context/contexts";
-import { useTmdb } from "../hooks/useTmdb";
-import { imageUrl, tmdbPaths, toMedia } from "../services/tmdb";
+import { imageUrl, toMedia } from "../services/tmdb";
+import imdbTop from "../data/imdbTop.json";
 import { mediaKey } from "../services/library";
 import AddButton from "../components/AddButton";
 import MediaCard from "../components/MediaCard";
 import TopFan from "../components/TopFan";
-import { ErrorMessage } from "../components/Feedback";
 
 const TYPES = { movie: "Filmler", tv: "Diziler" };
 
@@ -55,7 +54,7 @@ function Row({ item, rank, mediaType, watched }) {
             {media.title}
           </span>
           <span className="block mt-1 text-sm text-los">
-            {[media.year, `★ ${item.vote_average.toFixed(1)}`, watched && "İzledin"]
+            {[media.year, `IMDb ${item.vote_average.toFixed(1)}`, watched && "İzledin"]
               .filter(Boolean)
               .join(" • ")}
           </span>
@@ -90,17 +89,7 @@ export default function Top() {
   const { user } = useAuth();
   const { items, loading: libraryLoading } = useLibrary();
 
-  // TMDB sayfa başına 20 sonuç verir
-  const pages = [
-    useTmdb(tmdbPaths.top(type, 1)),
-    useTmdb(tmdbPaths.top(type, 2)),
-    useTmdb(tmdbPaths.top(type, 3)),
-    useTmdb(tmdbPaths.top(type, 4)),
-    useTmdb(tmdbPaths.top(type, 5)),
-  ];
-  const loading = pages.some((page) => page.loading);
-  const failed = pages.filter((page) => page.error);
-  const list = loading || failed.length > 0 ? [] : pages.flatMap((page) => page.data.results);
+  const list = imdbTop[type];
 
   const watchedKeys = new Set(
     items.filter((item) => item.status === "İzlendi").map(mediaKey),
@@ -133,7 +122,7 @@ export default function Top() {
             <WatchedCount count={list.filter(isWatched).length} total={list.length} />
           ) : (
             <p className="text-lg text-perde/85">
-              Tüm zamanların en yüksek puanlı {type === "movie" ? "filmleri" : "dizileri"}. Kaçını izledin?
+              IMDb'de tüm zamanların en yüksek puanlı {type === "movie" ? "filmleri" : "dizileri"}. Kaçını izledin?
             </p>
           )}
           <div className="flex justify-center gap-2">
@@ -158,18 +147,6 @@ export default function Top() {
       </section>
 
       <div className="wrap pt-6 pb-16 space-y-14">
-        {failed.length > 0 && !loading && (
-          <ErrorMessage onRetry={() => failed.forEach((page) => page.retry())}>
-            Liste yüklenemedi.
-          </ErrorMessage>
-        )}
-        {loading && (
-          <div role="status" aria-label="Yükleniyor" className="grid lg:grid-cols-2 gap-3">
-            {Array.from({ length: 10 }, (_, i) => (
-              <div key={i} className="skeleton h-28 rounded-2xl" />
-            ))}
-          </div>
-        )}
         {list.length > 0 && (
           <div key={type} className="space-y-14">
             <ol className="podium grid grid-cols-3 gap-3 sm:gap-8 max-w-4xl mx-auto items-end">
@@ -196,7 +173,8 @@ export default function Top() {
               ))}
             </ol>
             <p className="text-center text-sm text-los">
-              Sıralama TMDB kullanıcı puanlarına göredir; yalnızca çok oy almış yapımlar listeye girer.
+              Sıralama IMDb puanı ve oy sayısına göre, IMDb açık verisinden hesaplanır (en az 25.000 oy).
+              Güncelleme: {new Date(imdbTop.updated).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}.
             </p>
           </div>
         )}
