@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth, useLibrary } from "../context/contexts";
 import { useTmdb } from "../hooks/useTmdb";
@@ -6,7 +6,7 @@ import { imageUrl, tmdbPaths, toMedia } from "../services/tmdb";
 import { mediaKey } from "../services/library";
 import AddButton from "../components/AddButton";
 import MediaCard from "../components/MediaCard";
-import Countdown from "../components/Countdown";
+import TopFan from "../components/TopFan";
 import { ErrorMessage } from "../components/Feedback";
 
 const TYPES = { movie: "Filmler", tv: "Diziler" };
@@ -106,24 +106,29 @@ export default function Top() {
     items.filter((item) => item.status === "İzlendi").map(mediaKey),
   );
   const isWatched = (item) => watchedKeys.has(mediaKey({ media_type: type, id: item.id }));
-  const hero = list[0];
+  const [active, setActive] = useState(0);
 
   return (
     <>
       <section className="relative overflow-hidden min-h-[56svh] flex items-end">
-        {hero?.backdrop_path && (
+        {list.slice(0, 10).map((item, i) => (
           <img
-            key={hero.id}
-            src={imageUrl(hero.backdrop_path, "w1280")}
+            key={item.id}
+            src={imageUrl(item.backdrop_path, "w1280")}
             alt=""
-            className="iris absolute inset-0 w-full h-full object-cover object-top"
+            loading={i ? "lazy" : "eager"}
+            className="fan-backdrop"
+            data-on={i === active}
           />
-        )}
+        ))}
         <div className="absolute inset-0 bg-gradient-to-t from-salon via-salon/70 to-salon/30" />
         <div className="wrap rise relative pt-32 pb-10 text-center space-y-6">
           <h1 className="text-8xl sm:text-[10rem]">
             Top <span className="text-isik">100</span>
           </h1>
+          {list.length >= 10 && (
+            <TopFan key={type} list={list} mediaType={type} active={active} onActive={setActive} />
+          )}
           {list.length > 0 && user && !libraryLoading ? (
             <WatchedCount count={list.filter(isWatched).length} total={list.length} />
           ) : (
@@ -135,12 +140,13 @@ export default function Top() {
             {Object.entries(TYPES).map(([key, label]) => (
               <button
                 key={key}
-                onClick={() =>
+                onClick={() => {
+                  setActive(0);
                   setSearchParams(key === "tv" ? { tip: "tv" } : {}, {
                     replace: true,
                     preventScrollReset: true,
-                  })
-                }
+                  });
+                }}
                 aria-pressed={type === key}
                 className={type === key ? "chip-on" : "chip-off bg-salon/60"}
               >
@@ -150,8 +156,6 @@ export default function Top() {
           </div>
         </div>
       </section>
-
-      {list.length > 0 && <Countdown key={type} list={list} mediaType={type} />}
 
       <div className="wrap pt-6 pb-16 space-y-14">
         {failed.length > 0 && !loading && (

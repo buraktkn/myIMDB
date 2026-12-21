@@ -504,228 +504,142 @@ dialog[open] {
   animation-duration: 0.3s;
 }
 
-/* --- Top 100: ilk 10 geri sayım --- */
-.countdown {
-  --t: 0;
+/* --- Top 100: ilk 10 yelpazesi --- */
+.fan-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  opacity: 0;
+  transform: scale(1.08);
+  transition:
+    opacity 1s ease,
+    transform 6s ease-out;
+}
+.fan-backdrop[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+.fan {
+  --w: clamp(4.6rem, 10vw, 9.5rem);
+  --spread: 8.5deg;
   position: relative;
-  height: 560svh;
+  height: calc(var(--w) * 2.2);
+  margin: 0 auto calc(var(--w) * 0.35);
 }
-.countdown-scene {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
-  isolation: isolate;
-}
-.countdown-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transform: scale(1.18);
-  transition:
-    opacity 0.8s ease,
-    transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.countdown-bg[data-on="true"] {
-  opacity: 0.6;
-  transform: scale(calc(1.1 - var(--t) * 0.07));
-}
-.countdown-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(0deg, #120c10 0%, rgb(18 12 16 / 0) 30%, rgb(18 12 16 / 0) 75%, #120c10 100%),
-    linear-gradient(90deg, rgb(18 12 16 / 0.92) 0%, rgb(18 12 16 / 0.6) 45%, rgb(18 12 16 / 0.85) 100%);
-}
-.countdown-burst {
-  position: absolute;
-  inset: -20%;
-  background: radial-gradient(closest-side at 30% 50%, rgb(245 185 25 / 0.4), rgb(245 185 25 / 0) 70%);
-  opacity: 0;
-  transition: opacity 1.2s ease;
-  pointer-events: none;
-}
-.countdown-burst[data-on="true"] {
-  opacity: 1;
-  animation: burst-glow 2.6s ease-in-out infinite;
-}
-@keyframes burst-glow {
-  50% {
-    opacity: 0.55;
-    transform: scale(1.08);
-  }
-}
-.countdown-kicker {
-  position: absolute;
-  left: 4vw;
-  top: 6.5rem;
-  font: 800 1.5rem/1 "Big Shoulders Variable", Impact, sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.countdown-rank {
-  position: absolute;
-  left: 3vw;
-  top: 50%;
-  perspective: 70rem;
-  font: 900 clamp(11rem, 36vw, 34rem) / 0.8 "Big Shoulders Variable", Impact, sans-serif;
-  letter-spacing: -0.06em;
-  translate: 0 -50%;
-}
-.countdown-rank > span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: 0 -50%;
-  color: transparent;
-  -webkit-text-stroke: 3px #f5b919;
-  background: linear-gradient(0deg, #f5b919 calc(var(--t) * 100%), rgb(245 185 25 / 0) 0) no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  opacity: 0;
-  transform: translateY(35%) rotateX(-70deg);
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.5s ease;
-}
-.countdown-rank > span[data-state="on"] {
-  opacity: 1;
-  transform: none;
-}
-.countdown-rank > span[data-state="past"] {
-  transform: translateY(-35%) rotateX(70deg);
-  transform-origin: 50% 0;
-}
-.countdown-card {
-  position: absolute;
-  right: 5vw;
-  top: 50%;
-  width: min(48rem, 56vw);
-  display: flex;
-  align-items: center;
-  gap: 2.5rem;
-  translate: 0 -50%;
-  perspective: 70rem;
-  pointer-events: none;
-}
-.countdown-card[data-state="on"] {
-  pointer-events: auto;
-}
-.countdown-poster {
-  flex: none;
-  width: clamp(9rem, 17vw, 16rem);
-  aspect-ratio: 2 / 3;
-  border-radius: 1rem;
-  overflow: hidden;
-  background: #3a2b32;
-  box-shadow: 0 40px 80px rgb(0 0 0 / 0.6);
-  opacity: 0;
-  transform: translateX(40%) rotateY(-50deg) scale(0.9);
-  transition:
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.5s ease;
-}
-.countdown-poster > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.countdown-card[data-state="on"] .countdown-poster {
-  opacity: 1;
-  transform: rotateY(calc((var(--t) - 0.5) * -16deg));
-}
-.countdown-card[data-state="past"] .countdown-poster {
-  transform: translateX(-40%) rotateY(50deg) scale(0.9);
-}
-.countdown-info {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.countdown-info > * {
-  opacity: 0;
-  transform: translateY(1.5rem);
-  transition:
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.4s ease;
-}
-.countdown-card[data-state="on"] .countdown-info > * {
-  opacity: 1;
-  transform: none;
-}
-.countdown-card[data-state="on"] .countdown-info > :nth-child(2) {
-  transition-delay: 0.08s;
-}
-.countdown-card[data-state="on"] .countdown-info > :nth-child(3) {
-  transition-delay: 0.16s;
-}
-.countdown-card[data-state="on"] .countdown-info > :nth-child(4) {
-  transition-delay: 0.24s;
-}
-.countdown-title {
-  font-family: "Big Shoulders Variable", Impact, sans-serif;
-  font-weight: 800;
-  font-size: clamp(2.5rem, 5vw, 5rem);
-  line-height: 0.95;
-  overflow-wrap: anywhere;
-}
-.countdown-ticks {
+.fan-card {
+  --a: calc((var(--i) - 4.5) * var(--spread));
   position: absolute;
   left: 50%;
-  bottom: 2rem;
-  display: flex;
-  gap: 0.4rem;
+  bottom: 0;
+  width: var(--w);
+  aspect-ratio: 2 / 3;
+  margin-left: calc(var(--w) / -2);
+  transform-origin: 50% 260%;
+  transform: rotate(var(--a));
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  perspective: 50rem;
+}
+.fan-card[data-on="true"] {
+  transform: rotate(var(--a)) translateY(-24%) scale(1.06);
+}
+.fan-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 0.6rem;
+  transform-style: preserve-3d;
+  transform-origin: 50% 260%;
+  animation: fan-deal 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.35s + var(--i) * 0.07s) both;
+}
+.fan-front,
+.fan-back {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+}
+.fan-front {
+  object-fit: cover;
+  background: #3a2b32;
+  outline: 2px solid rgb(246 239 230 / 0.08);
+  transition: outline-color 0.3s;
+}
+.fan-card[data-on="true"] .fan-front {
+  outline-color: #f5b919;
+}
+.fan-back {
+  display: grid;
+  place-items: center;
+  transform: rotateY(180deg);
+  background:
+    repeating-linear-gradient(45deg, rgb(245 185 25 / 0.12) 0 6px, transparent 6px 12px),
+    #1f161b;
+  border: 2px solid #f5b919;
+  font: 900 calc(var(--w) * 0.22) / 1 "Big Shoulders Variable", Impact, sans-serif;
+}
+.fan-back b {
+  color: #f5b919;
+}
+@keyframes fan-deal {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--a) * -1)) translateY(35%) rotateY(180deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: rotate(0deg) rotateY(180deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.fan-rank {
+  position: absolute;
+  left: 50%;
+  top: -0.9rem;
+  z-index: 1;
+  min-width: 1.9rem;
+  padding: 0.1rem 0.45rem;
   translate: -50% 0;
+  border-radius: 999px;
+  background: #120c10;
+  color: #f5b919;
+  font: 800 1.05rem/1.3 "Big Shoulders Variable", Impact, sans-serif;
+  text-align: center;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    background-color 0.3s,
+    color 0.3s;
+  animation: fade-in 0.4s ease-out 1.4s backwards;
 }
-.countdown-ticks > li {
-  width: 1.6rem;
-  height: 0.3rem;
-  border-radius: 1rem;
-  background: rgb(246 239 230 / 0.2);
-  transition: background-color 0.4s;
+@keyframes fade-in {
+  from {
+    visibility: hidden;
+  }
 }
-.countdown-ticks > li[data-on="true"] {
+.fan-card[data-on="true"] .fan-rank {
+  opacity: 1;
   background: #f5b919;
+  color: #120c10;
 }
-@media (max-width: 767px) {
-  .countdown {
-    height: 480svh;
-  }
-  .countdown-rank {
-    top: 9rem;
-    left: 1rem;
-    translate: none;
-    font-size: clamp(9rem, 48vw, 14rem);
-  }
-  .countdown-rank > span {
-    translate: none;
-  }
-  .countdown-card {
-    left: 1rem;
-    right: 1rem;
-    top: auto;
-    bottom: calc(6.5rem + env(safe-area-inset-bottom));
-    width: auto;
-    translate: none;
-    gap: 1rem;
-    align-items: flex-end;
-  }
-  .countdown-poster {
-    width: 7.5rem;
-  }
-  .countdown-title {
-    font-size: 2rem;
-  }
-  .countdown-ticks {
-    bottom: calc(5.25rem + env(safe-area-inset-bottom));
-  }
-  .countdown-ticks > li {
-    width: 1rem;
+.fan-caption {
+  min-height: 1.6em;
+  font-size: 1.15rem;
+  font-weight: 700;
+  animation: rise 0.5s ease-out both;
+}
+@media (max-width: 639px) {
+  .fan {
+    --spread: 6deg;
   }
 }
 
