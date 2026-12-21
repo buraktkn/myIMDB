@@ -504,6 +504,231 @@ dialog[open] {
   animation-duration: 0.3s;
 }
 
+/* --- Top 100: ilk 10 geri sayım --- */
+.countdown {
+  --t: 0;
+  position: relative;
+  height: 560svh;
+}
+.countdown-scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.countdown-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.18);
+  transition:
+    opacity 0.8s ease,
+    transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.countdown-bg[data-on="true"] {
+  opacity: 0.6;
+  transform: scale(calc(1.1 - var(--t) * 0.07));
+}
+.countdown-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #120c10 0%, rgb(18 12 16 / 0) 30%, rgb(18 12 16 / 0) 75%, #120c10 100%),
+    linear-gradient(90deg, rgb(18 12 16 / 0.92) 0%, rgb(18 12 16 / 0.6) 45%, rgb(18 12 16 / 0.85) 100%);
+}
+.countdown-burst {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(closest-side at 30% 50%, rgb(245 185 25 / 0.4), rgb(245 185 25 / 0) 70%);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: none;
+}
+.countdown-burst[data-on="true"] {
+  opacity: 1;
+  animation: burst-glow 2.6s ease-in-out infinite;
+}
+@keyframes burst-glow {
+  50% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}
+.countdown-kicker {
+  position: absolute;
+  left: 4vw;
+  top: 6.5rem;
+  font: 800 1.5rem/1 "Big Shoulders Variable", Impact, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.countdown-rank {
+  position: absolute;
+  left: 3vw;
+  top: 50%;
+  perspective: 70rem;
+  font: 900 clamp(11rem, 36vw, 34rem) / 0.8 "Big Shoulders Variable", Impact, sans-serif;
+  letter-spacing: -0.06em;
+  translate: 0 -50%;
+}
+.countdown-rank > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: 0 -50%;
+  color: transparent;
+  -webkit-text-stroke: 3px #f5b919;
+  background: linear-gradient(0deg, #f5b919 calc(var(--t) * 100%), rgb(245 185 25 / 0) 0) no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0;
+  transform: translateY(35%) rotateX(-70deg);
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s ease;
+}
+.countdown-rank > span[data-state="on"] {
+  opacity: 1;
+  transform: none;
+}
+.countdown-rank > span[data-state="past"] {
+  transform: translateY(-35%) rotateX(70deg);
+  transform-origin: 50% 0;
+}
+.countdown-card {
+  position: absolute;
+  right: 5vw;
+  top: 50%;
+  width: min(48rem, 56vw);
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  translate: 0 -50%;
+  perspective: 70rem;
+  pointer-events: none;
+}
+.countdown-card[data-state="on"] {
+  pointer-events: auto;
+}
+.countdown-poster {
+  flex: none;
+  width: clamp(9rem, 17vw, 16rem);
+  aspect-ratio: 2 / 3;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #3a2b32;
+  box-shadow: 0 40px 80px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  transform: translateX(40%) rotateY(-50deg) scale(0.9);
+  transition:
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.5s ease;
+}
+.countdown-poster > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.countdown-card[data-state="on"] .countdown-poster {
+  opacity: 1;
+  transform: rotateY(calc((var(--t) - 0.5) * -16deg));
+}
+.countdown-card[data-state="past"] .countdown-poster {
+  transform: translateX(-40%) rotateY(50deg) scale(0.9);
+}
+.countdown-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.countdown-info > * {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition:
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.4s ease;
+}
+.countdown-card[data-state="on"] .countdown-info > * {
+  opacity: 1;
+  transform: none;
+}
+.countdown-card[data-state="on"] .countdown-info > :nth-child(2) {
+  transition-delay: 0.08s;
+}
+.countdown-card[data-state="on"] .countdown-info > :nth-child(3) {
+  transition-delay: 0.16s;
+}
+.countdown-card[data-state="on"] .countdown-info > :nth-child(4) {
+  transition-delay: 0.24s;
+}
+.countdown-title {
+  font-family: "Big Shoulders Variable", Impact, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.5rem, 5vw, 5rem);
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.countdown-ticks {
+  position: absolute;
+  left: 50%;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.4rem;
+  translate: -50% 0;
+}
+.countdown-ticks > li {
+  width: 1.6rem;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: rgb(246 239 230 / 0.2);
+  transition: background-color 0.4s;
+}
+.countdown-ticks > li[data-on="true"] {
+  background: #f5b919;
+}
+@media (max-width: 767px) {
+  .countdown {
+    height: 480svh;
+  }
+  .countdown-rank {
+    top: 9rem;
+    left: 1rem;
+    translate: none;
+    font-size: clamp(9rem, 48vw, 14rem);
+  }
+  .countdown-rank > span {
+    translate: none;
+  }
+  .countdown-card {
+    left: 1rem;
+    right: 1rem;
+    top: auto;
+    bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    width: auto;
+    translate: none;
+    gap: 1rem;
+    align-items: flex-end;
+  }
+  .countdown-poster {
+    width: 7.5rem;
+  }
+  .countdown-title {
+    font-size: 2rem;
+  }
+  .countdown-ticks {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  .countdown-ticks > li {
+    width: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

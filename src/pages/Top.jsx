@@ -6,6 +6,7 @@ import { imageUrl, tmdbPaths, toMedia } from "../services/tmdb";
 import { mediaKey } from "../services/library";
 import AddButton from "../components/AddButton";
 import MediaCard from "../components/MediaCard";
+import Countdown from "../components/Countdown";
 import { ErrorMessage } from "../components/Feedback";
 
 const TYPES = { movie: "Filmler", tv: "Diziler" };
@@ -149,6 +150,8 @@ export default function Top() {
           </div>
         </div>
       </section>
+
+      {list.length > 0 && <Countdown key={type} list={list} mediaType={type} />}
 
       <div className="wrap pt-6 pb-16 space-y-14">
         {failed.length > 0 && !loading && (
