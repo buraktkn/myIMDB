@@ -6,6 +6,8 @@ import {
   deleteList,
   leaveList,
   listItem,
+  averageOf,
+  rateListItem,
   removeEditor,
   saveListDetails,
   saveListItems,
@@ -232,6 +234,26 @@ export default function ListPage() {
     }
   };
 
+  const rate = async (key, value) => {
+    try {
+      await rateListItem(list.id, key, uid, value);
+    } catch (error) {
+      console.error(error);
+      showToast("Puan kaydedilemedi.", { type: "error" });
+    }
+  };
+
+  const ratings = list.ratings ?? {};
+  const hasRatings = Object.values(ratings).some((r) => averageOf(r));
+  // Ortak listelerde ya da puan verilmişse puanlı satır görünümü
+  const scored = people.length > 1 || hasRatings;
+  const sortByScore = () =>
+    changeItems(
+      [...items].sort(
+        (a, b) => (averageOf(ratings[b.key])?.avg ?? -1) - (averageOf(ratings[a.key])?.avg ?? -1),
+      ),
+    );
+
   const remove = async () => {
     await deleteList(list.id);
     showToast("Liste silindi.");
@@ -280,14 +302,32 @@ export default function ListPage() {
 
         {items.length === 0 ? (
           <p className="text-los text-center py-16 bg-koltuk/50 rounded-2xl">Bu liste henüz boş.</p>
-        ) : list.ranked || editing ? (
-          <SortableItems
-            items={items}
-            ranked={list.ranked}
-            editable={isEditor && editing}
-            onChange={changeItems}
-            onNote={(i, note) => changeItems(items.map((it, j) => (j === i ? { ...it, note } : it)))}
-          />
+        ) : list.ranked || editing || scored ? (
+          <div className="space-y-3">
+            {scored && (
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-los">
+                <p>
+                  Sağdaki sayı ortakların verdiği puanların ortalaması.
+                  {isEditor && " Kendi puanını \"Puanın\" kutusundan ver."}
+                </p>
+                {isEditor && list.ranked && hasRatings && (
+                  <button onClick={sortByScore} className="chip-off">Ortak puana göre sırala</button>
+                )}
+              </div>
+            )}
+            <SortableItems
+              items={items}
+              ranked={list.ranked}
+              editable={isEditor && editing}
+              onChange={changeItems}
+              onNote={(i, note) => changeItems(items.map((it, j) => (j === i ? { ...it, note } : it)))}
+              ratings={scored ? ratings : undefined}
+              members={list.members}
+              myUid={uid}
+              canRate={isEditor}
+              onRate={rate}
+            />
+          </div>
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
             {items.map((item) => (

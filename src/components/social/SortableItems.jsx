@@ -1,6 +1,51 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useToast } from "../../context/contexts";
 import { Link } from "react-router-dom";
 import { imageUrl } from "../../services/tmdb";
+import { averageOf } from "../../services/social";
+import Avatar from "../Avatar";
+
+// Ortakların puanları, ortalama ve kendi puanını seçme kutusu
+function SharedScore({ item, scores, members, myUid, canRate, onRate }) {
+  const mine = scores?.[myUid] ?? 0;
+  const avg = averageOf(scores);
+  const raters = Object.entries(scores ?? {}).filter(([, v]) => v > 0);
+  return (
+    <div className="flex items-center gap-3 shrink-0">
+      {raters.length > 0 && (
+        <ul className="hidden sm:flex -space-x-1.5" aria-label="Ortakların puanları">
+          {raters.map(([uid, v]) => (
+            <li key={uid} className="relative" title={`${members?.[uid]?.displayName ?? "Ortak"}: ${v}/10`}>
+              <Avatar person={members?.[uid] ?? {}} size="w-7 h-7" link={false} />
+              <span className="absolute -bottom-1.5 -right-1 min-w-[1.1rem] h-[1.1rem] px-0.5 rounded-full bg-salon text-[10px] font-bold text-isik grid place-items-center border border-cizgi">
+                {v}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {canRate && (
+        <select
+          value={mine}
+          onChange={(e) => onRate(item.key, Number(e.target.value))}
+          aria-label={`${item.title} için puanın`}
+          className="field !rounded-full px-2 py-1.5 text-xs text-perde"
+        >
+          <option value={0}>Puanın</option>
+          {Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => (
+            <option key={n} value={n}>{n}/10</option>
+          ))}
+        </select>
+      )}
+      <div className="text-center w-14" title={avg ? `${avg.count} kişinin ortalaması` : "Henüz puan yok"}>
+        <p className={`font-afis font-black text-2xl leading-none tabular-nums ${avg ? "text-isik" : "text-los/50"}`}>
+          {avg ? avg.avg.toFixed(1) : "–"}
+        </p>
+        <p className="text-[10px] text-los">{avg ? `${avg.count} puan` : "ortak puan"}</p>
+      </div>
+    </div>
+  );
+}
 
 const move = (items, from, to) => {
   const next = [...items];
@@ -11,8 +56,44 @@ const move = (items, from, to) => {
 
 // Sürükle-bırak (fare) ve yukarı/aşağı düğmeleri (dokunmatik) ile sıralama.
 // editable değilse salt okunur numaralı liste gösterir.
-export default function SortableItems({ items, onChange, ranked = true, editable = false, onNote }) {
+export default function SortableItems({
+  items,
+  onChange,
+  ranked = true,
+  editable = false,
+  onNote,
+  // Ortak puan: verilirse her satırda ortalama gösterilir
+  ratings,
+  members,
+  myUid,
+  canRate = false,
+  onRate,
+}) {
+  const showToast = useToast();
+  // Geri alırken listenin o anki hâline eklemek için
+  const latest = useRef(items);
+  useEffect(() => {
+    latest.current = items;
+  }, [items]);
   const [dragging, setDragging] = useState(null);
+
+  // Yanlışlıkla silmeye karşı: çıkarılan yapım "Geri Al" ile eski yerine döner
+  const removeAt = (i) => {
+    const removed = items[i];
+    onChange(items.filter((_, j) => j !== i));
+    showToast(`"${removed.title}" listeden çıkarıldı.`, {
+      action: {
+        label: "Geri Al",
+        onClick: () => {
+          const current = latest.current;
+          if (current.some((it) => it.key === removed.key)) return;
+          const next = [...current];
+          next.splice(Math.min(i, next.length), 0, removed);
+          onChange(next);
+        },
+      },
+    });
+  };
   const [over, setOver] = useState(null);
 
   const drop = (to) => {
@@ -75,6 +156,16 @@ export default function SortableItems({ items, onChange, ranked = true, editable
               item.note && <p className="text-sm text-perde/80 mt-1 italic line-clamp-2">{item.note}</p>
             )}
           </div>
+          {ratings && !editable && (
+            <SharedScore
+              item={item}
+              scores={ratings[item.key]}
+              members={members}
+              myUid={myUid}
+              canRate={canRate}
+              onRate={onRate}
+            />
+          )}
           {editable && (
             <div className="flex items-center gap-1 shrink-0">
               <button
@@ -97,9 +188,9 @@ export default function SortableItems({ items, onChange, ranked = true, editable
               </button>
               <button
                 type="button"
-                onClick={() => onChange(items.filter((_, j) => j !== i))}
+                onClick={() => removeAt(i)}
                 aria-label={`${item.title} listeden çıkar`}
-                className="w-8 h-8 rounded-full bg-perde/10 hover:bg-kadife hover:text-white"
+                className="w-8 h-8 ml-2 rounded-full bg-perde/10 hover:bg-kadife hover:text-white"
               >
                 ✕
               </button>

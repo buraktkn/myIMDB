@@ -315,6 +315,20 @@ export const saveListDetails = (id, changes) =>
 
 export const deleteList = (id) => deleteDoc(listRef(id));
 
+// Ortak puan: her ortak her yapıma 1–10 verir. Alan alan yazıldığı için
+// aynı anda puan verenler birbirinin puanını ezmez. value 0 ise puan silinir.
+export const rateListItem = (listId, key, uid, value) =>
+  updateDoc(listRef(listId), {
+    [`ratings.${key}.${uid}`]: value ? value : deleteField(),
+  });
+
+// { ortalama, sayı } ya da puan yoksa null
+export const averageOf = (scores) => {
+  const values = Object.values(scores ?? {}).filter((v) => v > 0);
+  if (!values.length) return null;
+  return { avg: values.reduce((a, b) => a + b, 0) / values.length, count: values.length };
+};
+
 export const listItem = (media, uid, note = "") => ({
   ...slimMedia(media),
   key: mediaKey(media),

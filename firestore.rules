@@ -122,9 +122,10 @@ service cloud.firestore {
           && request.resource.data.ownerId == resource.data.ownerId
           && me() in request.resource.data.editors
           && validList(request.resource.data))
-        // Ortaklar içeriği düzenler.
+        // Ortaklar içeriği düzenler ve yapımlara puan verir.
         || (isEditor(resource.data)
-          && changed().hasOnly(['items', 'itemCount', 'title', 'description', 'ranked', 'updatedAt'])
+          && changed().hasOnly(['items', 'itemCount', 'title', 'description', 'ranked', 'updatedAt', 'ratings'])
+          && request.resource.data.get('ratings', {}) is map
           && validList(request.resource.data))
         // Ortak listeden ayrılabilir.
         || (isEditor(resource.data) && resource.data.ownerId != me()

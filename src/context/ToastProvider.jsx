@@ -13,7 +13,8 @@ export default function ToastProvider({ children }) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 5000);
+    // Geri alma seçeneği olan bildirimlere daha uzun süre tanınır
+    const timer = setTimeout(() => setToast(null), toast.action ? 8000 : 5000);
     return () => clearTimeout(timer);
   }, [toast]);
 
