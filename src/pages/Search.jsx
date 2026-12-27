@@ -7,6 +7,7 @@ import AddButton from "../components/AddButton";
 import DiscoverFilters from "../components/DiscoverFilters";
 import PersonCredits from "../components/PersonCredits";
 import { creditIds, SORTS } from "../services/discover";
+import { smartSearch } from "../services/searchRank";
 import { useAsync } from "../hooks/useAsync";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import PosterWall from "../components/PosterWall";
@@ -26,7 +27,55 @@ const readPeople = (value) =>
 const writePeople = (people) => people.map((p) => `${p.id}~${p.name}`).join("|");
 
 // Tek bir sonuç sayfası; "Daha fazla" her basışta altına bir tane daha ekler.
-function ResultsPage({ getPath, page, mediaType, emptyText, onMore, allow }) {
+// Arama sonuçları: ilk sayfa yeniden sıralanır, sonra TMDB'nin 3. sayfasından devam edilir
+function SearchResults({ query }) {
+  const { data, error, loading, reload } = useAsync(() => smartSearch(query), [query]);
+  const [extra, setExtra] = useState(0);
+
+  if (loading) return <SkeletonGrid />;
+  if (error) {
+    return (
+      <ErrorMessage onRetry={reload}>
+        Sonuçlar yüklenemedi. Bağlantını kontrol edip tekrar dene.
+      </ErrorMessage>
+    );
+  }
+  const shown = new Set(data.results.map((r) => r.id));
+  return (
+    <div className="space-y-8">
+      {data.results.length === 0 && (
+        <p className="text-center text-los py-16 text-lg">"{query}" için bir sonuç bulunamadı.</p>
+      )}
+      <MediaGrid>
+        {data.results.map((item, i) => {
+          const media = toMedia(item);
+          return (
+            <MediaCard key={mediaKey(media)} media={media} index={i}>
+              <AddButton media={media} />
+            </MediaCard>
+          );
+        })}
+      </MediaGrid>
+      {Array.from({ length: extra }, (_, i) => (
+        <ResultsPage
+          key={i}
+          page={i + 3}
+          exclude={shown}
+          getPath={(page) => tmdbPaths.search(query, page)}
+          emptyText=""
+          onMore={i + 1 === extra ? () => setExtra(extra + 1) : undefined}
+        />
+      ))}
+      {extra === 0 && data.totalPages > 2 && (
+        <div className="text-center pt-4">
+          <button onClick={() => setExtra(1)} className="btn-cam">Daha Fazla Göster</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResultsPage({ getPath, page, mediaType, emptyText, onMore, allow, exclude }) {
   const { data, error, loading, retry } = useTmdb(getPath(page));
 
   if (loading) return <SkeletonGrid />;
@@ -41,12 +90,13 @@ function ResultsPage({ getPath, page, mediaType, emptyText, onMore, allow }) {
   const results = data.results
     .filter((item) => item.poster_path && item.media_type !== "person")
     .filter((item) => !allow || allow.has(item.id))
+    .filter((item) => !exclude || !exclude.has(item.id))
     .map((item) => toMedia(item, mediaType));
   const hasMore = page < data.total_pages;
 
   return (
     <>
-      {results.length === 0 && (!hasMore || allow) && page === 1 && (
+      {emptyText && results.length === 0 && (!hasMore || allow) && page === 1 && (
         <p className="text-center text-los py-16 text-lg">{emptyText}</p>
       )}
       <MediaGrid>
@@ -220,11 +270,7 @@ export default function Search() {
         {query ? (
           <>
             <h2 className="text-3xl sm:text-4xl">"{query}" için sonuçlar</h2>
-            <Results
-              key={query}
-              getPath={(page) => tmdbPaths.search(query, page)}
-              emptyText={`"${query}" için bir sonuç bulunamadı.`}
-            />
+            <SearchResults key={query} query={query} />
           </>
         ) : (
           <>
