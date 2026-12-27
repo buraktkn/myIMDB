@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { imageUrl } from "../../services/tmdb";
 import { averageOf } from "../../services/social";
 import Avatar from "../Avatar";
+import Dialog from "../Dialog";
 
 // Ortakların puanları, ortalama ve kendi puanını seçme kutusu
 function SharedScore({ item, scores, members, myUid, canRate, onRate }) {
@@ -76,6 +77,8 @@ export default function SortableItems({
     latest.current = items;
   }, [items]);
   const [dragging, setDragging] = useState(null);
+  // Çarpıya basınca önce sorulur
+  const [asking, setAsking] = useState(null);
 
   // Yanlışlıkla silmeye karşı: çıkarılan yapım "Geri Al" ile eski yerine döner
   const removeAt = (i) => {
@@ -102,7 +105,23 @@ export default function SortableItems({
     setOver(null);
   };
 
+  const askIndex = items.findIndex((it) => it.key === asking);
+  const confirmRemove = () => {
+    if (askIndex >= 0) removeAt(askIndex);
+    setAsking(null);
+  };
+
   return (
+    <>
+    <Dialog open={askIndex >= 0} onClose={() => setAsking(null)} title="Listeden çıkarılsın mı?">
+      <p className="text-los">
+        <b className="text-perde">{items[askIndex]?.title}</b> listeden çıkarılacak.
+      </p>
+      <div className="flex gap-3">
+        <button onClick={() => setAsking(null)} className="btn-cam flex-1" autoFocus>Vazgeç</button>
+        <button onClick={confirmRemove} className="btn flex-1 bg-kadife text-white">Çıkar</button>
+      </div>
+    </Dialog>
     <ol className="space-y-2">
       {items.map((item, i) => (
         <li
@@ -188,7 +207,7 @@ export default function SortableItems({
               </button>
               <button
                 type="button"
-                onClick={() => removeAt(i)}
+                onClick={() => setAsking(item.key)}
                 aria-label={`${item.title} listeden çıkar`}
                 className="w-8 h-8 ml-2 rounded-full bg-perde/10 hover:bg-kadife hover:text-white"
               >
@@ -199,6 +218,7 @@ export default function SortableItems({
         </li>
       ))}
     </ol>
+    </>
   );
 }
 
