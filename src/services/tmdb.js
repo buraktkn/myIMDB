@@ -15,13 +15,35 @@ export const REGION = "TR";
 export const tmdbPaths = {
   search: (query, page = 1) =>
     `/search/multi?include_adult=false&query=${encodeURIComponent(query)}&page=${page}`,
-  discover: (mediaType, { genre, age, platforms = [] }, page = 1) => {
+  discover: (
+    mediaType,
+    { genre, age, platforms = [], cast = [], crew = [], yearFrom, yearTo, minRating, sort, lang },
+    page = 1,
+  ) => {
+    const dateField = mediaType === "movie" ? "primary_release_date" : "first_air_date";
+    const sorts = {
+      puan: "vote_average.desc",
+      yeni: `${dateField}.desc`,
+      eski: `${dateField}.asc`,
+      oy: "vote_count.desc",
+    };
     const params = new URLSearchParams({
       include_adult: false,
-      sort_by: "popularity.desc",
+      sort_by: sorts[sort] ?? "popularity.desc",
       page,
     });
     if (genre) params.set("with_genres", genre);
+    // Virgül: hepsi birlikte oynamış olsun
+    if (cast.length) params.set("with_cast", cast.join(","));
+    if (crew.length) params.set("with_crew", crew.join(","));
+    if (yearFrom) params.set(`${dateField}.gte`, `${yearFrom}-01-01`);
+    if (yearTo) params.set(`${dateField}.lte`, `${yearTo}-12-31`);
+    // Puana göre sıralamada ya da puan sınırında az oylu yapımlar elenir
+    if (minRating) params.set("vote_average.gte", minRating);
+    if (minRating || sort === "puan") params.set("vote_count.gte", mediaType === "movie" ? 300 : 100);
+    // Gelecekteki yapımlar "en yeni"de en üste çıkmasın
+    if (sort === "yeni" && !yearTo) params.set(`${dateField}.lte`, new Date().toISOString().slice(0, 10));
+    if (lang) params.set("with_original_language", lang);
     if (age) {
       params.set("certification_country", REGION);
       params.set("certification.lte", age);
@@ -33,6 +55,9 @@ export const tmdbPaths = {
     }
     return `/discover/${mediaType}?${params}`;
   },
+  searchPerson: (query) =>
+    `/search/person?include_adult=false&query=${encodeURIComponent(query)}`,
+  personCredits: (mediaType, id) => `/person/${id}/${mediaType}_credits`,
   providers: (mediaType) =>
     `/watch/providers/${mediaType}?watch_region=${REGION}`,
   season: (id, season) => `/tv/${id}/season/${season}`,

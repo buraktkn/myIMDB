@@ -5,14 +5,28 @@ import { tmdbPaths, toMedia } from "../services/tmdb";
 import { mediaKey } from "../services/library";
 import AddButton from "../components/AddButton";
 import DiscoverFilters from "../components/DiscoverFilters";
+import PersonCredits from "../components/PersonCredits";
+import { creditIds, SORTS } from "../services/discover";
+import { useAsync } from "../hooks/useAsync";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import PosterWall from "../components/PosterWall";
 import { ErrorMessage, SkeletonGrid } from "../components/Feedback";
 
 const TYPES = { movie: "Filmler", tv: "Diziler" };
 
+// Adreste kişiler "id~ad|id~ad" olarak tutulur
+const readPeople = (value) =>
+  (value ?? "")
+    .split("|")
+    .map((part) => {
+      const [id, ...name] = part.split("~");
+      return { id: Number(id), name: name.join("~") };
+    })
+    .filter((p) => p.id > 0);
+const writePeople = (people) => people.map((p) => `${p.id}~${p.name}`).join("|");
+
 // Tek bir sonuç sayfası; "Daha fazla" her basışta altına bir tane daha ekler.
-function ResultsPage({ getPath, page, mediaType, emptyText, onMore }) {
+function ResultsPage({ getPath, page, mediaType, emptyText, onMore, allow }) {
   const { data, error, loading, retry } = useTmdb(getPath(page));
 
   if (loading) return <SkeletonGrid />;
@@ -26,12 +40,13 @@ function ResultsPage({ getPath, page, mediaType, emptyText, onMore }) {
 
   const results = data.results
     .filter((item) => item.poster_path && item.media_type !== "person")
+    .filter((item) => !allow || allow.has(item.id))
     .map((item) => toMedia(item, mediaType));
   const hasMore = page < data.total_pages;
 
   return (
     <>
-      {results.length === 0 && !hasMore && page === 1 && (
+      {results.length === 0 && (!hasMore || allow) && page === 1 && (
         <p className="text-center text-los py-16 text-lg">{emptyText}</p>
       )}
       <MediaGrid>
@@ -76,6 +91,13 @@ export default function Search() {
   const genre = searchParams.get("tur") ?? "";
   const age = searchParams.get("yas") ?? "";
   const platforms = (searchParams.get("platform") ?? "").split(",").filter(Boolean);
+  const castParam = searchParams.get("oyuncu");
+  const crewParam = searchParams.get("yonetmen");
+  const yearFrom = searchParams.get("yil1") ?? "";
+  const yearTo = searchParams.get("yil2") ?? "";
+  const minRating = searchParams.get("puan") ?? "";
+  const lang = searchParams.get("dil") ?? "";
+  const sort = searchParams.get("sirala") ?? "";
   const [input, setInput] = useState(query);
   const inputRef = useRef(null);
   const location = useLocation();
@@ -123,10 +145,46 @@ export default function Search() {
     const params = {};
     if ("age" in changes) params.yas = changes.age;
     if ("platforms" in changes) params.platform = changes.platforms.join(",");
+    if ("cast" in changes) params.oyuncu = writePeople(changes.cast);
+    if ("crew" in changes) params.yonetmen = writePeople(changes.crew);
+    if ("yearFrom" in changes) params.yil1 = changes.yearFrom;
+    if ("yearTo" in changes) params.yil2 = changes.yearTo;
+    if ("minRating" in changes) params.puan = changes.minRating;
+    if ("lang" in changes) params.dil = changes.lang;
     browse(params);
   };
 
-  const filters = { genre, age, platforms };
+  const cast = readPeople(castParam);
+  const crew = readPeople(crewParam);
+  const extra = { cast, crew, yearFrom, yearTo, minRating, lang, sort };
+  const filters = {
+    genre,
+    age,
+    platforms,
+    cast: cast.map((p) => p.id),
+    crew: crew.map((p) => p.id),
+    yearFrom,
+    yearTo,
+    minRating,
+    lang,
+    sort,
+  };
+  const hasPeople = cast.length + crew.length > 0;
+  // Dizilerde kişiye göre süzme kişinin yapım listesinden yapılır
+  const byCredits = type === "tv" && hasPeople;
+  // Filmde "ekip" araması yapımcılığı da kapsar; yalnız yönettiklerini bırak
+  const directed = useAsync(
+    async () => {
+      if (type !== "movie" || !crew.length) return null;
+      const groups = await Promise.all(crew.map((p) => creditIds("movie", p, "crew")));
+      return groups.map((g) => new Set(g.map((m) => m.id)));
+    },
+    [type, crewParam],
+  );
+  const allow = directed.data
+    ? new Set([...directed.data[0]].filter((id) => directed.data.every((s) => s.has(id))))
+    : null;
+  const names = [...cast, ...crew].map((p) => p.name);
 
   const genreName = genres.find((g) => String(g.id) === genre)?.name;
 
@@ -176,7 +234,7 @@ export default function Search() {
                   <button
                     key={key}
                     // Tür ve yaş sınıfları film ve dizide farklı
-                    onClick={() => browse({ tip: key, tur: "", yas: "" })}
+                    onClick={() => browse({ tip: key, tur: "", yas: "", platform: "" })}
                     aria-pressed={type === key}
                     className={type === key ? "chip-on" : "chip-off"}
                   >
@@ -200,19 +258,47 @@ export default function Search() {
                 type={type}
                 age={age}
                 platforms={platforms}
+                extra={extra}
                 onChange={changeFilters}
               />
             </div>
-            <h2 className="text-4xl sm:text-5xl">
-              {genreName ? `${genreName}: popüler ` : "Popüler "}
-              {type === "movie" ? "filmler" : "diziler"}
-            </h2>
-            <Results
-              key={tmdbPaths.discover(type, filters)}
-              mediaType={type}
-              getPath={(page) => tmdbPaths.discover(type, filters, page)}
-              emptyText="Bu filtrelere uyan içerik bulunamadı."
-            />
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="text-4xl sm:text-5xl">
+                {names.length ? `${names.join(" + ")}: ` : genreName ? `${genreName}: ` : ""}
+                {SORTS.find((o) => o.value === sort)?.title ?? "popüler"}{" "}
+                {type === "movie" ? "filmler" : "diziler"}
+              </h2>
+              <label className="flex items-center gap-2 text-sm text-los">
+                Sırala
+                <select
+                  value={sort}
+                  onChange={(e) => browse({ sirala: e.target.value })}
+                  className="field px-3 py-2 text-perde"
+                >
+                  {SORTS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {byCredits && (age || platforms.length > 0) && (
+              <p className="text-sm text-los -mt-4">
+                Dizilerde kişi seçiliyken platform ve yaş filtresi uygulanamıyor.
+              </p>
+            )}
+            {byCredits ? (
+              <PersonCredits type={type} cast={cast} crew={crew} filters={filters} />
+            ) : type === "movie" && crew.length && !allow ? (
+              <SkeletonGrid />
+            ) : (
+              <Results
+                key={tmdbPaths.discover(type, filters)}
+                mediaType={type}
+                allow={allow}
+                getPath={(page) => tmdbPaths.discover(type, filters, page)}
+                emptyText="Bu filtrelere uyan içerik bulunamadı."
+              />
+            )}
           </>
         )}
       </div>
