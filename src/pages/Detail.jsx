@@ -14,6 +14,8 @@ import Trailer from "../components/Trailer";
 import WatchProviders from "../components/WatchProviders";
 import { ErrorMessage } from "../components/Feedback";
 import NotFound from "./NotFound";
+import { CommunityScore, MediaActions, MediaReviews } from "../components/social/MediaSocial";
+import { useMediaLogs } from "../hooks/useMediaLogs";
 
 function NoteEditor({ item, onSave }) {
   const saved = item.personalNote || "";
@@ -59,6 +61,9 @@ export default function Detail({ mediaType }) {
 
   // Karttan gelindiyse afiş ve başlık, detaylar yüklenmeden hemen görünür
   const preview = useLocation().state?.media;
+
+  const logsState = useMediaLogs(validId ? { media_type: mediaType, id: Number(id) } : null);
+  const logs = logsState.data ?? [];
 
   if (!validId || error?.response?.status === 404) return <NotFound />;
 
@@ -111,6 +116,9 @@ export default function Detail({ mediaType }) {
               )}
             </div>
             {media && !item && <AddButton media={media} />}
+            {media && (
+              <MediaActions media={media} logs={logs} onLogged={logsState.reload} />
+            )}
           </div>
 
           <div className="space-y-6 min-w-0">
@@ -134,6 +142,7 @@ export default function Detail({ mediaType }) {
               <div className="rise space-y-6">
                 <div className="flex flex-wrap items-center gap-4">
                   {data.vote_count > 0 && <ScoreRing score={data.vote_average} />}
+                  <CommunityScore logs={logs} />
                   {trailer && <Trailer videoKey={trailer.key} title={media.title} />}
                 </div>
                 {data.genres?.length > 0 && (
@@ -194,6 +203,8 @@ export default function Detail({ mediaType }) {
             onUpdate={(changes) => update(item, changes)}
           />
         )}
+
+        {data && <MediaReviews logs={logs} />}
 
         {cast.length > 0 && (
           <section className="space-y-6">

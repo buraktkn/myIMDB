@@ -302,7 +302,7 @@
 .nav-light {
   position: absolute;
   inset: 0.375rem auto 0.375rem 0.375rem;
-  width: calc((100% - 0.75rem) / 4);
+  width: calc((100% - 0.75rem) / var(--tabs, 4));
   border-radius: 1.4rem;
   background: #f5b919;
   box-shadow: 0 0 32px rgb(245 185 25 / 0.45);

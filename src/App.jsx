@@ -7,6 +7,7 @@ import {
 import ToastProvider from "./context/ToastProvider";
 import AuthProvider from "./context/AuthProvider";
 import LibraryProvider from "./context/LibraryProvider";
+import ProfileProvider from "./context/ProfileProvider";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Search from "./pages/Search";
@@ -15,11 +16,21 @@ import Detail from "./pages/Detail";
 import Login from "./pages/Login";
 import Top from "./pages/Top";
 import NotFound from "./pages/NotFound";
+import Profile from "./pages/Profile";
+import YearReview from "./pages/YearReview";
+import Lists from "./pages/Lists";
+import ListPage from "./pages/ListPage";
+import JoinList from "./pages/JoinList";
+import Feed from "./pages/Feed";
+import Members from "./pages/Members";
+import Settings from "./pages/Settings";
+import ReviewPage from "./pages/ReviewPage";
 
 function Layout() {
   return (
     <ToastProvider>
       <AuthProvider>
+        <ProfileProvider>
         <LibraryProvider>
           <ScrollRestoration />
           <div className="min-h-screen flex flex-col">
@@ -33,6 +44,7 @@ function Layout() {
             </footer>
           </div>
         </LibraryProvider>
+        </ProfileProvider>
       </AuthProvider>
     </ToastProvider>
   );
@@ -49,6 +61,15 @@ const router = createBrowserRouter([
       { path: "/movie/:id", element: <Detail key="movie" mediaType="movie" /> },
       { path: "/tv/:id", element: <Detail key="tv" mediaType="tv" /> },
       { path: "/login", element: <Login /> },
+      { path: "/u/:username", element: <Profile /> },
+      { path: "/u/:username/yil/:year", element: <YearReview /> },
+      { path: "/listeler", element: <Lists /> },
+      { path: "/liste/:id", element: <ListPage /> },
+      { path: "/liste/:id/katil/:code", element: <JoinList /> },
+      { path: "/akis", element: <Feed /> },
+      { path: "/uyeler", element: <Members /> },
+      { path: "/ayarlar", element: <Settings /> },
+      { path: "/inceleme/:id", element: <ReviewPage /> },
       { path: "*", element: <NotFound /> },
     ],
   },

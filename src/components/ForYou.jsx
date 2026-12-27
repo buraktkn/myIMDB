@@ -6,7 +6,7 @@ import AddButton from "./AddButton";
 import MediaCard, { MediaGrid } from "./MediaCard";
 import { SkeletonGrid } from "./Feedback";
 
-const MIN_RATING = 4;
+const MIN_RATING = 8;
 const LIMIT = 10;
 
 const pathFor = (seed) =>
@@ -65,7 +65,7 @@ export default function ForYou({ items }) {
         <p className="text-los">
           {seeds.length > 0
             ? `Yüksek puan verdiklerine göre: ${seeds.map((s) => s.title).join(", ")}`
-            : "Kütüphanendeki içeriklere 4 veya 5 yıldız ver, önerilerin burada belirsin."}
+            : "Kütüphanendeki içeriklere 8 veya üstü puan ver, önerilerin burada belirsin."}
         </p>
       </div>
       {loading && <SkeletonGrid />}

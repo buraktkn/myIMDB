@@ -1,10 +1,174 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function me() {
+      return request.auth.uid;
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function str(value, max) {
+      return value is string && value.size() <= max;
+    }
+    // Beğeni sayacı yalnızca beğeni belgesiyle birlikte ve birer birer değişebilir.
+    function likeCountStep(kind, id) {
+      return changed().hasOnly(['likeCount'])
+        && (
+          (request.resource.data.likeCount == resource.data.likeCount + 1
+            && !exists(/databases/$(database)/documents/$(kind)/$(id)/likes/$(me()))
+            && existsAfter(/databases/$(database)/documents/$(kind)/$(id)/likes/$(me())))
+          || (request.resource.data.likeCount == resource.data.likeCount - 1
+            && exists(/databases/$(database)/documents/$(kind)/$(id)/likes/$(me()))
+            && !existsAfter(/databases/$(database)/documents/$(kind)/$(id)/likes/$(me())))
+        );
+    }
+
     // Herkes yalnızca kendi kütüphanesini okuyup yazabilir.
     match /users/{userId}/library/{itemId} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+      allow read, write: if signedIn() && me() == userId;
+    }
+
+    // Kullanıcı adları benzersizdir; adı alan kişi bırakabilir.
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if signedIn()
+        && name.matches('^[a-z0-9_.]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me();
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // Profiller herkese açık; kullanıcı adı ona ait olmalı.
+    match /profiles/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && me() == uid
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == me()
+        && str(request.resource.data.get('displayName', ''), 60)
+        && str(request.resource.data.get('bio', ''), 300)
+        && request.resource.data.get('favorites', []) is list
+        && request.resource.data.get('favorites', []).size() <= 10;
+      allow delete: if false;
+    }
+
+    match /follows/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && id == me() + '_' + request.resource.data.followed
+        && request.resource.data.follower == me()
+        && request.resource.data.followed != me();
+      allow delete: if signedIn() && resource.data.follower == me();
+    }
+
+    // Günlük kayıtları ve incelemeler herkese açık.
+    match /logs/{logId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.likeCount == 0
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 0 && request.resource.data.rating <= 10
+        && str(request.resource.data.review, 5000);
+      allow update: if signedIn() && (
+        (resource.data.uid == me()
+          && changed().hasOnly(['rating', 'review', 'spoiler', 'liked', 'rewatch', 'watchedOn'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 0 && request.resource.data.rating <= 10
+          && str(request.resource.data.review, 5000))
+        || likeCountStep('logs', logId)
+      );
+      allow delete: if signedIn() && resource.data.uid == me();
+
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if signedIn() && me() == uid;
+      }
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.uid == me()
+          && str(request.resource.data.text, 1000)
+          && request.resource.data.text.size() > 0;
+        allow delete: if signedIn() && (resource.data.uid == me()
+          || get(/databases/$(database)/documents/logs/$(logId)).data.uid == me());
+      }
+    }
+
+    // Listeler: sahibi ve ortakları düzenler; görünürlüğe göre okunur.
+    match /lists/{listId} {
+      function isEditor(data) {
+        return signedIn() && me() in data.editors;
+      }
+      function validList(data) {
+        return str(data.title, 100) && data.title.size() > 0
+          && str(data.description, 1000)
+          && data.visibility in ['public', 'link', 'private']
+          && data.items is list && data.items.size() <= 500
+          && data.editors is list && data.editors.size() <= 20;
+      }
+
+      allow get: if resource.data.visibility in ['public', 'link'] || isEditor(resource.data);
+      allow list: if resource.data.visibility == 'public' || isEditor(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.editors == [me()]
+        && request.resource.data.likeCount == 0
+        && validList(request.resource.data);
+      allow update: if signedIn() && (
+        // Sahibi her şeyi değiştirebilir, sahipliği devredemez.
+        (resource.data.ownerId == me()
+          && request.resource.data.ownerId == resource.data.ownerId
+          && me() in request.resource.data.editors
+          && validList(request.resource.data))
+        // Ortaklar içeriği düzenler.
+        || (isEditor(resource.data)
+          && changed().hasOnly(['items', 'itemCount', 'title', 'description', 'ranked', 'updatedAt'])
+          && validList(request.resource.data))
+        // Ortak listeden ayrılabilir.
+        || (isEditor(resource.data) && resource.data.ownerId != me()
+          && changed().hasOnly(['editors', 'members'])
+          && !(me() in request.resource.data.editors)
+          && request.resource.data.editors.size() == resource.data.editors.size() - 1)
+        // Davet koduyla katılma.
+        || (!isEditor(resource.data)
+          && changed().hasOnly(['editors', 'members', 'joinCode'])
+          && request.resource.data.editors == resource.data.editors.concat([me()])
+          && request.resource.data.editors.size() <= 20
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([me()])
+          && exists(/databases/$(database)/documents/lists/$(listId)/invites/$(request.resource.data.joinCode))
+          && !existsAfter(/databases/$(database)/documents/lists/$(listId)/invites/$(request.resource.data.joinCode)))
+        || likeCountStep('lists', listId)
+      );
+      allow delete: if signedIn() && resource.data.ownerId == me();
+
+      // Kod tahmin edilemez; tek tek okunur, listelenemez.
+      match /invites/{code} {
+        allow get: if true;
+        allow list: if false;
+        allow create: if signedIn()
+          && me() in get(/databases/$(database)/documents/lists/$(listId)).data.editors
+          && request.resource.data.createdBy == me();
+        // Sahibi siler; katılan kişi kendi katılımıyla birlikte tüketir.
+        allow delete: if signedIn() && (
+          get(/databases/$(database)/documents/lists/$(listId)).data.ownerId == me()
+          || (!(me() in get(/databases/$(database)/documents/lists/$(listId)).data.editors)
+            && me() in getAfter(/databases/$(database)/documents/lists/$(listId)).data.editors));
+      }
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if signedIn() && me() == uid;
+      }
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn()
+          && request.resource.data.uid == me()
+          && str(request.resource.data.text, 1000)
+          && request.resource.data.text.size() > 0;
+        allow delete: if signedIn() && (resource.data.uid == me()
+          || get(/databases/$(database)/documents/lists/$(listId)).data.ownerId == me());
+      }
     }
   }
 }

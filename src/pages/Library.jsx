@@ -67,7 +67,7 @@ export default function Library() {
     { label: "İçerik", value: items.length },
     { label: "İzlendi", value: items.filter((item) => statusOf(item) === "İzlendi").length },
     {
-      label: "Ortalama puan",
+      label: "Ortalama puan (10)",
       value: rated.length
         ? (rated.reduce((sum, item) => sum + item.rating, 0) / rated.length).toFixed(1)
         : "–",
@@ -168,6 +168,7 @@ export default function Library() {
                     onChange={(value) => update(item, { status: value })}
                   />
                   <StarRating
+                    compact
                     value={item.rating}
                     onChange={(rating) => update(item, { rating })}
                   />

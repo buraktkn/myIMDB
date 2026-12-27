@@ -2,23 +2,29 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../services/firebase";
-import { useAuth, useToast } from "../context/contexts";
+import { useAuth, useProfile, useToast } from "../context/contexts";
 import Icon from "./Icon";
 
-const LINKS = [
+const ALL_LINKS = [
   { to: "/", label: "Ana Sayfa", icon: "home" },
   { to: "/search", label: "Keşfet", icon: "compass" },
   { to: "/top", label: "Top 100", icon: "trophy" },
+  { to: "/listeler", label: "Listeler", icon: "list" },
+  { to: "/akis", label: "Akış", icon: "feed", desktopOnly: true },
   { to: "/library", label: "Kütüphanem", icon: "library" },
 ];
 
 // Aktif sekmenin arkasındaki ışık, sekme değişince yenisine kayar.
-function Tabs({ className, linkClass }) {
+function Tabs({ className, linkClass, mobile = false }) {
   const { pathname } = useLocation();
+  const LINKS = ALL_LINKS.filter((l) => !(mobile && l.desktopOnly));
   const active = LINKS.findIndex(({ to }) => to === pathname);
 
   return (
-    <div className={`relative grid grid-cols-4 ${className}`}>
+    <div
+      className={`relative grid ${className}`}
+      style={{ gridTemplateColumns: `repeat(${LINKS.length}, minmax(0, 1fr))`, "--tabs": LINKS.length }}
+    >
       <span
         aria-hidden="true"
         className="nav-light"
@@ -48,6 +54,8 @@ function Tabs({ className, linkClass }) {
 
 function UserMenu({ user }) {
   const ref = useRef(null);
+  const { profile } = useProfile();
+  const year = new Date().getFullYear();
   const showToast = useToast();
   const navigate = useNavigate();
   const name = user.displayName || user.email || "Kullanıcı";
@@ -98,14 +106,33 @@ function UserMenu({ user }) {
         />
       </summary>
       <div className="nav-menu absolute right-0 top-full mt-3 w-60 p-2 rounded-2xl bg-koltuk border border-cizgi shadow-2xl">
-        <p className="px-3 pt-2 pb-3 font-bold truncate">{name}</p>
-        <Link
-          to="/library"
-          onClick={close}
-          className="block px-3 py-3 rounded-xl text-sm font-semibold hover:bg-perde/10 transition"
-        >
-          Kütüphanem
-        </Link>
+        <p className="px-3 pt-2 pb-3 font-bold truncate">
+          {profile?.displayName || name}
+          {profile && <span className="block text-xs font-normal text-los">@{profile.username}</span>}
+        </p>
+        {[
+          profile
+            ? { to: `/u/${profile.username}`, label: "Profilim" }
+            : { to: "/ayarlar", label: "Profilimi oluştur ✨" },
+          profile && { to: `/u/${profile.username}?sekme=gunluk`, label: "Günlüğüm" },
+          { to: "/library", label: "Kütüphanem" },
+          { to: "/listeler", label: "Listelerim" },
+          { to: "/akis", label: "Akış" },
+          { to: "/uyeler", label: "Arkadaş bul" },
+          profile && { to: `/u/${profile.username}/yil/${year}`, label: `${year} özetim` },
+          profile && { to: "/ayarlar", label: "Profil ayarları" },
+        ]
+          .filter(Boolean)
+          .map(({ to, label }) => (
+            <Link
+              key={to + label}
+              to={to}
+              onClick={close}
+              className="block px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-perde/10 transition"
+            >
+              {label}
+            </Link>
+          ))}
         <button
           onClick={handleLogout}
           className="w-full text-left px-3 py-3 rounded-xl text-sm font-semibold text-los hover:bg-perde/10 hover:text-perde transition"
@@ -156,7 +183,7 @@ export default function Navbar() {
           <nav aria-label="Ana menü" className="hidden lg:block">
             <Tabs
               className="p-1.5 rounded-full bg-koltuk/80 backdrop-blur-xl border border-perde/15 shadow-2xl"
-              linkClass="gap-2 px-5 h-11 text-sm"
+              linkClass="gap-2 px-3 xl:px-5 h-11 text-sm [&_svg]:shrink-0 [&_svg]:hidden xl:[&_svg]:block"
             />
           </nav>
 
@@ -189,6 +216,7 @@ export default function Navbar() {
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none"
       >
         <Tabs
+          mobile
           className="pointer-events-auto max-w-md mx-auto p-1.5 rounded-[1.6rem] bg-koltuk/90 backdrop-blur-xl border border-perde/15 shadow-2xl"
           linkClass="flex-col gap-0.5 h-14 text-[11px] !rounded-[1.25rem]"
         />

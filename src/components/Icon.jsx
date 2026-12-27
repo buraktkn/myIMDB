@@ -5,6 +5,8 @@ const PATHS = {
     "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3m10-4h3v1a3 3 0 0 1-3 3m-5 4v3m-4 3h8m-6-3h4",
   library: "M4 4h4v16H4zM10 4h4v16h-4zM16.2 5.2l3.6-1 3 14.8-3.6 1z",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 5 5",
+  list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  feed: "M3 12h4l3-8 4 16 3-8h4",
 };
 
 export default function Icon({ name, className = "w-5 h-5" }) {
