@@ -1,3 +1,4 @@
+import Person from "./pages/Person";
 import {
   createBrowserRouter,
   Outlet,
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
       { path: "/library", element: <Library /> },
       { path: "/movie/:id", element: <Detail key="movie" mediaType="movie" /> },
       { path: "/tv/:id", element: <Detail key="tv" mediaType="tv" /> },
+      { path: "/kisi/:id", element: <Person /> },
       { path: "/login", element: <Login /> },
       { path: "/u/:username", element: <Profile /> },
       { path: "/u/:username/yil/:year", element: <YearReview /> },

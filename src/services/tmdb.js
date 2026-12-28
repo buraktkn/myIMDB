@@ -58,6 +58,7 @@ export const tmdbPaths = {
   searchPerson: (query) =>
     `/search/person?include_adult=false&query=${encodeURIComponent(query)}`,
   personCredits: (mediaType, id) => `/person/${id}/${mediaType}_credits`,
+  person: (id) => `/person/${id}?append_to_response=combined_credits,translations`,
   providers: (mediaType) =>
     `/watch/providers/${mediaType}?watch_region=${REGION}`,
   season: (id, season) => `/tv/${id}/season/${season}`,

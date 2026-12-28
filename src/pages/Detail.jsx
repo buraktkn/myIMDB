@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useLibrary } from "../context/contexts";
 import { useTmdb } from "../hooks/useTmdb";
 import { ageRating, imageUrl, REGION, tmdbPaths, toMedia } from "../services/tmdb";
@@ -158,7 +158,14 @@ export default function Detail({ mediaType }) {
                     <span className="text-los">
                       {mediaType === "movie" ? "Yönetmen: " : "Yaratıcı: "}
                     </span>
-                    <span className="font-bold">{directors.map((d) => d.name).join(", ")}</span>
+                    {directors.map((d, i) => (
+                      <span key={d.id}>
+                        {i > 0 && ", "}
+                        <Link to={`/kisi/${d.id}?rol=yonetmen`} className="font-bold underline decoration-isik/50 underline-offset-4 hover:text-isik">
+                          {d.name}
+                        </Link>
+                      </span>
+                    ))}
                   </p>
                 )}
                 <WatchProviders region={data["watch/providers"]?.results?.[REGION]} />
@@ -211,7 +218,11 @@ export default function Detail({ mediaType }) {
             <h2 className="text-4xl sm:text-5xl">Oyuncular</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-6">
               {cast.map((person) => (
-                <div key={person.credit_id} className="flex items-center gap-3 min-w-0">
+                <Link
+                  key={person.credit_id}
+                  to={`/kisi/${person.id}?rol=oyuncu`}
+                  className="group flex items-center gap-3 min-w-0"
+                >
                   {person.profile_path ? (
                     <img
                       src={imageUrl(person.profile_path, "w185")}
@@ -223,10 +234,10 @@ export default function Detail({ mediaType }) {
                     <div className="w-16 h-16 rounded-full bg-cizgi shrink-0" />
                   )}
                   <div className="min-w-0 text-sm">
-                    <p className="font-bold truncate">{person.name}</p>
+                    <p className="font-bold truncate group-hover:text-isik">{person.name}</p>
                     <p className="text-los truncate">{person.character}</p>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </section>
