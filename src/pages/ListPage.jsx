@@ -245,8 +245,9 @@ export default function ListPage() {
 
   const ratings = list.ratings ?? {};
   const hasRatings = Object.values(ratings).some((r) => averageOf(r));
-  // Ortak listelerde ya da puan verilmişse puanlı satır görünümü
-  const scored = people.length > 1 || hasRatings;
+  // Düzenleyebilen herkes (tek başına liste sahibi dahil) puan verebilir; puan varsa herkes görür
+  const shared = people.length > 1;
+  const scored = isEditor || hasRatings;
   const sortByScore = () =>
     changeItems(
       [...items].sort(
@@ -307,11 +308,15 @@ export default function ListPage() {
             {scored && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-los">
                 <p>
-                  Sağdaki sayı ortakların verdiği puanların ortalaması.
+                  {shared
+                    ? "Sağdaki sayı ortakların verdiği puanların ortalaması."
+                    : "Sağdaki sayı liste sahibinin verdiği puan."}
                   {isEditor && " Kendi puanını \"Puanın\" kutusundan ver."}
                 </p>
                 {isEditor && list.ranked && hasRatings && (
-                  <button onClick={sortByScore} className="chip-off">Ortak puana göre sırala</button>
+                  <button onClick={sortByScore} className="chip-off">
+                    {shared ? "Ortak puana göre sırala" : "Puana göre sırala"}
+                  </button>
                 )}
               </div>
             )}
@@ -322,6 +327,7 @@ export default function ListPage() {
               onChange={changeItems}
               onNote={(i, note) => changeItems(items.map((it, j) => (j === i ? { ...it, note } : it)))}
               ratings={scored ? ratings : undefined}
+              shared={shared}
               members={list.members}
               myUid={uid}
               canRate={isEditor}

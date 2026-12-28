@@ -7,13 +7,13 @@ import Avatar from "../Avatar";
 import Dialog from "../Dialog";
 
 // Ortakların puanları, ortalama ve kendi puanını seçme kutusu
-function SharedScore({ item, scores, members, myUid, canRate, onRate }) {
+function SharedScore({ item, scores, members, myUid, canRate, onRate, shared }) {
   const mine = scores?.[myUid] ?? 0;
   const avg = averageOf(scores);
   const raters = Object.entries(scores ?? {}).filter(([, v]) => v > 0);
   return (
     <div className="flex items-center gap-3 shrink-0">
-      {raters.length > 0 && (
+      {shared && raters.length > 0 && (
         <ul className="hidden sm:flex -space-x-1.5" aria-label="Ortakların puanları">
           {raters.map(([uid, v]) => (
             <li key={uid} className="relative" title={`${members?.[uid]?.displayName ?? "Ortak"}: ${v}/10`}>
@@ -38,11 +38,11 @@ function SharedScore({ item, scores, members, myUid, canRate, onRate }) {
           ))}
         </select>
       )}
-      <div className="text-center w-14" title={avg ? `${avg.count} kişinin ortalaması` : "Henüz puan yok"}>
+      <div className="text-center w-14" title={avg ? (shared ? `${avg.count} kişinin ortalaması` : "Puan") : "Henüz puan yok"}>
         <p className={`font-afis font-black text-2xl leading-none tabular-nums ${avg ? "text-isik" : "text-los/50"}`}>
           {avg ? avg.avg.toFixed(1) : "–"}
         </p>
-        <p className="text-[10px] text-los">{avg ? `${avg.count} puan` : "ortak puan"}</p>
+        <p className="text-[10px] text-los">{shared ? (avg ? `${avg.count} puan` : "ortak puan") : "/10"}</p>
       </div>
     </div>
   );
@@ -68,6 +68,7 @@ export default function SortableItems({
   members,
   myUid,
   canRate = false,
+  shared = true,
   onRate,
 }) {
   const showToast = useToast();
@@ -182,6 +183,7 @@ export default function SortableItems({
               members={members}
               myUid={myUid}
               canRate={canRate}
+              shared={shared}
               onRate={onRate}
             />
           )}
