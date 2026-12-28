@@ -365,7 +365,8 @@ export default function ListPage() {
           title={list.title}
           text={`${people[0]?.displayName ?? ""} myIMDB'de bir liste paylaştı: ${list.title}`}
           url={`${window.location.origin}/liste/${list.id}`}
-          disabledReason={list.visibility === "private" ? "Liste özel. Paylaşmak için görünürlüğü değiştir." : ""}
+          disabledReason={list.visibility === "private" ? "Bu liste özel: sadece sen ve ortakların görebiliyorsun." : ""}
+          onMakeShareable={isOwner ? () => saveListDetails(list.id, { visibility: "link" }) : undefined}
         />
         {isEditor && (
           <>
