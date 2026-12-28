@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "../services/firebase";
 import { useAuth, useProfile, useToast } from "../context/contexts";
 import Icon from "./Icon";
+import NotificationBell from "./social/NotificationBell";
 
 const ALL_LINKS = [
   { to: "/", label: "Ana Sayfa", icon: "home" },
@@ -118,9 +119,12 @@ function UserMenu({ user }) {
           { to: "/library", label: "Kütüphanem" },
           { to: "/listeler", label: "Listelerim" },
           { to: "/akis", label: "Akış" },
+          { to: "/bildirimler", label: "Bildirimler" },
+          { to: "/populer", label: "Popüler" },
           { to: "/uyeler", label: "Arkadaş bul" },
           profile && { to: `/u/${profile.username}/yil/${year}`, label: `${year} özetim` },
-          profile && { to: "/ayarlar", label: "Profil ayarları" },
+          profile && { to: `/u/${profile.username}/istatistik`, label: "İstatistiklerim" },
+          profile && { to: "/ayarlar", label: "Ayarlar ve veriler" },
         ]
           .filter(Boolean)
           .map(({ to, label }) => (
@@ -197,6 +201,7 @@ export default function Navbar() {
             >
               <Icon name="search" />
             </Link>
+            {user && <NotificationBell />}
             {user ? (
               <UserMenu user={user} />
             ) : (

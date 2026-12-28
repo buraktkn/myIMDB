@@ -5,6 +5,8 @@ import { createLog, deleteLog, today, updateLog } from "../../services/social";
 import Dialog from "../Dialog";
 import StarRating from "../StarRating";
 import ProfileGate from "./ProfileGate";
+import TagInput from "./TagInput";
+import PosterPicker from "./PosterPicker";
 
 // existing: düzenlenen kayıt; yoksa yeni kayıt açılır
 function LogForm({ media, existing, onDone }) {
@@ -18,7 +20,10 @@ function LogForm({ media, existing, onDone }) {
     rewatch: existing?.rewatch ?? false,
     review: existing?.review ?? "",
     spoiler: existing?.spoiler ?? false,
+    tags: existing?.tags ?? [],
+    poster: existing?.poster ?? null,
   });
+  const [pickPoster, setPickPoster] = useState(false);
   const [saving, setSaving] = useState(false);
   const set = (changes) => setEntry((e) => ({ ...e, ...changes }));
 
@@ -111,6 +116,13 @@ function LogForm({ media, existing, onDone }) {
           Sürpriz bozan (spoiler) içeriyor
         </label>
       )}
+      <TagInput value={entry.tags} onChange={(tags) => set({ tags })} />
+      <div className="space-y-2">
+        <button type="button" onClick={() => setPickPoster((v) => !v)} className="text-sm font-bold text-los hover:text-perde">
+          {pickPoster ? "▾" : "▸"} Afişi değiştir {entry.poster && <span className="text-isik">· özel afiş seçildi</span>}
+        </button>
+        {pickPoster && <PosterPicker media={media} value={entry.poster} onChange={(poster) => set({ poster })} />}
+      </div>
       <div className="flex gap-3">
         {existing && (
           <button type="button" onClick={remove} disabled={saving} className="btn-cam text-kadife">

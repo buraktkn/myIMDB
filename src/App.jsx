@@ -10,6 +10,12 @@ import AuthProvider from "./context/AuthProvider";
 import LibraryProvider from "./context/LibraryProvider";
 import ProfileProvider from "./context/ProfileProvider";
 import Navbar from "./components/Navbar";
+import WatchlistSync from "./components/social/WatchlistSync";
+import Notifications from "./pages/Notifications";
+import Popular from "./pages/Popular";
+import Tag from "./pages/Tag";
+import Stats from "./pages/Stats";
+import Browse from "./pages/Browse";
 import Home from "./pages/Home";
 import Search from "./pages/Search";
 import Library from "./pages/Library";
@@ -34,6 +40,7 @@ function Layout() {
         <ProfileProvider>
         <LibraryProvider>
           <ScrollRestoration />
+          <WatchlistSync />
           <div className="min-h-screen flex flex-col">
             <Navbar />
             <main className="flex-1">
@@ -65,6 +72,11 @@ const router = createBrowserRouter([
       { path: "/login", element: <Login /> },
       { path: "/u/:username", element: <Profile /> },
       { path: "/u/:username/yil/:year", element: <YearReview /> },
+      { path: "/u/:username/istatistik", element: <Stats /> },
+      { path: "/bildirimler", element: <Notifications /> },
+      { path: "/populer", element: <Popular /> },
+      { path: "/etiket/:tag", element: <Tag /> },
+      { path: "/kesfet/:kind/:id", element: <Browse /> },
       { path: "/listeler", element: <Lists /> },
       { path: "/liste/:id", element: <ListPage /> },
       { path: "/liste/:id/katil/:code", element: <JoinList /> },

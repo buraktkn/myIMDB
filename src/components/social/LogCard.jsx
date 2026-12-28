@@ -5,9 +5,14 @@ import Avatar, { PersonName } from "../Avatar";
 import { RatingBadge } from "../StarRating";
 import LikeButton from "./LikeButton";
 import { formatDay } from "./format";
+import RichText from "./RichText";
+import ReportButton from "./ReportButton";
+import { TagChips } from "./TagInput";
+import { useAuth } from "../../context/contexts";
 
 // Bir günlük kaydı / inceleme kartı. showMedia: afiş ve film adı göster
 export default function LogCard({ log, showMedia = true, showAuthor = true, full = false }) {
+  const { user } = useAuth();
   const [reveal, setReveal] = useState(false);
   const hidden = log.spoiler && !reveal;
   const to = `/${log.media.media_type}/${log.media.id}`;
@@ -17,7 +22,7 @@ export default function LogCard({ log, showMedia = true, showAuthor = true, full
       {showMedia && (
         <Link to={to} className="shrink-0 w-16 sm:w-20">
           <img
-            src={imageUrl(log.media.poster_path, "w185")}
+            src={imageUrl(log.poster || log.media.poster_path, "w185")}
             alt={log.media.title}
             loading="lazy"
             className="rounded-lg aspect-[2/3] object-cover w-full bg-cizgi"
@@ -51,16 +56,20 @@ export default function LogCard({ log, showMedia = true, showAuthor = true, full
                 Bu inceleme sürpriz bozan içeriyor. Göstermek için dokun.
               </button>
             ) : (
-              <p className={`whitespace-pre-line break-words ${full ? "" : "line-clamp-6"}`}>{log.review}</p>
+              <RichText text={log.review} className={full ? "" : "line-clamp-6"} />
             )}
           </div>
         )}
+        {log.tags?.length > 0 && <TagChips tags={log.tags} />}
         <div className="flex items-center gap-5 pt-1">
-          <LikeButton kind="logs" id={log.id} count={log.likeCount} />
+          <LikeButton kind="logs" id={log.id} count={log.likeCount} ownerId={log.uid} title={log.media.title} />
           {log.review && !full && (
             <Link to={`/inceleme/${log.id}`} className="text-sm font-bold text-los hover:text-perde">
               Yorumlar →
             </Link>
+          )}
+          {user && user.uid !== log.uid && log.review && (
+            <ReportButton kind="log" id={log.id} path={`logs/${log.id}`} className="ml-auto" />
           )}
         </div>
       </div>

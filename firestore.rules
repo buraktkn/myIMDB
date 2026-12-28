@@ -26,6 +26,13 @@ service cloud.firestore {
         );
     }
 
+    function blockedBy(owner) {
+      return exists(/databases/$(database)/documents/blocks/$(owner + '_' + me()));
+    }
+    function validTags(data) {
+      return data.get('tags', []) is list && data.get('tags', []).size() <= 10;
+    }
+
     // Herkes yalnızca kendi kütüphanesini okuyup yazabilir.
     match /users/{userId}/library/{itemId} {
       allow read, write: if signedIn() && me() == userId;
@@ -49,8 +56,10 @@ service cloud.firestore {
         && str(request.resource.data.get('displayName', ''), 60)
         && str(request.resource.data.get('bio', ''), 300)
         && request.resource.data.get('favorites', []) is list
-        && request.resource.data.get('favorites', []).size() <= 10;
-      allow delete: if false;
+        && request.resource.data.get('favorites', []).size() <= 10
+        && request.resource.data.get('watchlistPublic', false) is bool
+        && str(request.resource.data.get('backdrop', ''), 200);
+      allow delete: if signedIn() && me() == uid;
     }
 
     match /follows/{id} {
@@ -58,8 +67,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && id == me() + '_' + request.resource.data.followed
         && request.resource.data.follower == me()
-        && request.resource.data.followed != me();
-      allow delete: if signedIn() && resource.data.follower == me();
+        && request.resource.data.followed != me()
+        && !blockedBy(request.resource.data.followed);
+      // Takip eden bırakır; takip edilen (engellerken ya da hesabını silerken) kaldırır.
+      allow delete: if signedIn() && (resource.data.follower == me() || resource.data.followed == me());
     }
 
     // Günlük kayıtları ve incelemeler herkese açık.
@@ -70,10 +81,12 @@ service cloud.firestore {
         && request.resource.data.likeCount == 0
         && request.resource.data.rating is int
         && request.resource.data.rating >= 0 && request.resource.data.rating <= 10
-        && str(request.resource.data.review, 5000);
+        && str(request.resource.data.review, 5000)
+        && validTags(request.resource.data);
       allow update: if signedIn() && (
         (resource.data.uid == me()
-          && changed().hasOnly(['rating', 'review', 'spoiler', 'liked', 'rewatch', 'watchedOn'])
+          && changed().hasOnly(['rating', 'review', 'spoiler', 'liked', 'rewatch', 'watchedOn', 'tags', 'poster'])
+          && validTags(request.resource.data)
           && request.resource.data.rating is int
           && request.resource.data.rating >= 0 && request.resource.data.rating <= 10
           && str(request.resource.data.review, 5000))
@@ -90,7 +103,8 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.uid == me()
           && str(request.resource.data.text, 1000)
-          && request.resource.data.text.size() > 0;
+          && request.resource.data.text.size() > 0
+          && !blockedBy(get(/databases/$(database)/documents/logs/$(logId)).data.uid);
         allow delete: if signedIn() && (resource.data.uid == me()
           || get(/databases/$(database)/documents/logs/$(logId)).data.uid == me());
       }
@@ -106,7 +120,9 @@ service cloud.firestore {
           && str(data.description, 1000)
           && data.visibility in ['public', 'link', 'private']
           && data.items is list && data.items.size() <= 500
-          && data.editors is list && data.editors.size() <= 20;
+          && data.editors is list && data.editors.size() <= 20
+          && data.get('itemKeys', []) is list && data.get('itemKeys', []).size() <= 500
+          && validTags(data);
       }
 
       allow get: if resource.data.visibility in ['public', 'link'] || isEditor(resource.data);
@@ -124,7 +140,7 @@ service cloud.firestore {
           && validList(request.resource.data))
         // Ortaklar içeriği düzenler ve yapımlara puan verir.
         || (isEditor(resource.data)
-          && changed().hasOnly(['items', 'itemCount', 'title', 'description', 'ranked', 'updatedAt', 'ratings'])
+          && changed().hasOnly(['items', 'itemKeys', 'itemCount', 'title', 'description', 'ranked', 'tags', 'updatedAt', 'ratings'])
           && request.resource.data.get('ratings', {}) is map
           && validList(request.resource.data))
         // Ortak listeden ayrılabilir.
@@ -166,10 +182,91 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.uid == me()
           && str(request.resource.data.text, 1000)
-          && request.resource.data.text.size() > 0;
+          && request.resource.data.text.size() > 0
+          && !blockedBy(get(/databases/$(database)/documents/lists/$(listId)).data.ownerId);
         allow delete: if signedIn() && (resource.data.uid == me()
           || get(/databases/$(database)/documents/lists/$(listId)).data.ownerId == me());
       }
+    }
+
+    // Herkese açık izleme listesi: sahibi yazar; profilde açıksa herkes okur.
+    match /watchlists/{uid} {
+      allow read: if (signedIn() && me() == uid)
+        || get(/databases/$(database)/documents/profiles/$(uid)).data.get('watchlistPublic', false) == true;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.items is list && request.resource.data.items.size() <= 1000;
+      allow delete: if signedIn() && me() == uid;
+    }
+
+    // Engellemeler yalnızca engelleyen tarafından görülür.
+    match /blocks/{id} {
+      allow read: if signedIn() && resource.data.blocker == me();
+      allow create: if signedIn()
+        && id == me() + '_' + request.resource.data.blocked
+        && request.resource.data.blocker == me()
+        && request.resource.data.blocked != me();
+      allow delete: if signedIn() && resource.data.blocker == me();
+    }
+
+    // Şikâyetler yalnızca yazılır; Firebase konsolundan incelenir.
+    match /reports/{id} {
+      allow read, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.by == me()
+        && request.resource.data.kind in ['log', 'comment', 'list', 'profile']
+        && str(request.resource.data.reason, 100)
+        && str(request.resource.data.note, 500)
+        && str(request.resource.data.path, 300);
+    }
+
+    // Bildirimler: alıcı okur ve okundu işaretler. Her bildirim gerçek bir işleme dayanmalı.
+    match /notifications/{id} {
+      function n() { return request.resource.data; }
+      function commentExists() {
+        return n().target.kind in ['logs', 'lists']
+          && getAfter(/databases/$(database)/documents/$(n().target.kind)/$(n().target.id)/comments/$(n().target.commentId)).data.uid == me();
+      }
+      function ownerOf(kind, docId) {
+        return kind == 'logs'
+          ? get(/databases/$(database)/documents/logs/$(docId)).data.uid
+          : get(/databases/$(database)/documents/lists/$(docId)).data.ownerId;
+      }
+      allow read: if signedIn() && resource.data.to == me();
+      allow update: if signedIn() && resource.data.to == me() && changed().hasOnly(['read']);
+      allow delete: if signedIn() && resource.data.to == me();
+      allow create: if signedIn()
+        && n().keys().hasOnly(['to', 'type', 'from', 'target', 'read', 'createdAt'])
+        && n().from.uid == me()
+        && n().to != me()
+        && n().read == false
+        && !blockedBy(n().to)
+        && (
+          (n().type == 'follow'
+            && id == 'follow_' + me() + '_' + n().to
+            && exists(/databases/$(database)/documents/follows/$(me() + '_' + n().to)))
+          || (n().type == 'like'
+            && n().target.kind in ['logs', 'lists']
+            && id == 'like_' + me() + '_' + n().target.id
+            && exists(/databases/$(database)/documents/$(n().target.kind)/$(n().target.id)/likes/$(me()))
+            && ownerOf(n().target.kind, n().target.id) == n().to)
+          || (n().type == 'comment' && commentExists()
+            && ownerOf(n().target.kind, n().target.id) == n().to)
+          || (n().type == 'mention' && commentExists()
+            && getAfter(/databases/$(database)/documents/$(n().target.kind)/$(n().target.id)/comments/$(n().target.commentId)).data.text
+              .matches('(?s).*@' + get(/databases/$(database)/documents/profiles/$(n().to)).data.username + '([^a-z0-9_.].*)?'))
+          || (n().type == 'join'
+            && id == 'join_' + me() + '_' + n().target.id
+            && me() in get(/databases/$(database)/documents/lists/$(n().target.id)).data.editors
+            && get(/databases/$(database)/documents/lists/$(n().target.id)).data.ownerId == n().to)
+        );
+    }
+
+    // Hesap silinirken kişinin başka yerlere yazdığı yorum ve beğeniler bulunabilsin.
+    match /{path=**}/comments/{commentId} {
+      allow read: if true;
+    }
+    match /{path=**}/likes/{likeId} {
+      allow read: if true;
     }
   }
 }

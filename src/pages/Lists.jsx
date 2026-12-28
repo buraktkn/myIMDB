@@ -12,7 +12,7 @@ function NewList({ onClose }) {
   const { profile } = useProfile();
   const showToast = useToast();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ title: "", description: "", ranked: true, visibility: "public" });
+  const [form, setForm] = useState({ title: "", description: "", ranked: true, visibility: "public", tags: [] });
   const [busy, setBusy] = useState(false);
 
   const submit = async (e) => {

@@ -16,6 +16,7 @@ import { ErrorMessage } from "../components/Feedback";
 import NotFound from "./NotFound";
 import { CommunityScore, MediaActions, MediaReviews } from "../components/social/MediaSocial";
 import { useMediaLogs } from "../hooks/useMediaLogs";
+import { FriendsWatched, ListsWithMedia, MediaStats, RatingHistogram } from "../components/social/MediaCommunity";
 
 function NoteEditor({ item, onSave }) {
   const saved = item.personalNote || "";
@@ -79,6 +80,28 @@ export default function Detail({ mediaType }) {
     (mediaType === "movie"
       ? data?.credits?.crew?.filter((c) => c.job === "Director")
       : data?.created_by) ?? [];
+
+  const crewOf = (jobs) => {
+    const seen = new Set();
+    return (data?.credits?.crew ?? []).filter((c) => jobs.includes(c.job) && !seen.has(c.id) && seen.add(c.id));
+  };
+  const crewRows = [
+    { label: "Senaryo", rol: "senarist", people: crewOf(["Screenplay", "Writer", "Story", "Novel", "Author"]) },
+    { label: "Görüntü", rol: "goruntu", people: crewOf(["Director of Photography"]) },
+    { label: "Müzik", rol: "muzik", people: crewOf(["Original Music Composer", "Music"]) },
+    { label: "Yapımcı", rol: "yapimci", people: crewOf(["Producer"]).slice(0, 4) },
+  ].filter((r) => r.people.length);
+  const countryName = (code) => {
+    try {
+      return new Intl.DisplayNames(["tr"], { type: "region" }).of(code);
+    } catch {
+      return code;
+    }
+  };
+  const countries = [
+    ...new Set([...(data?.origin_country ?? []), ...(data?.production_countries ?? []).map((c) => c.iso_3166_1)]),
+  ].map((code) => [code, countryName(code)]);
+  const keywords = (data?.keywords?.keywords ?? data?.keywords?.results ?? []).slice(0, 14);
 
   const facts = [
     mediaType === "movie" ? "Film" : "Dizi",
@@ -168,6 +191,37 @@ export default function Detail({ mediaType }) {
                     ))}
                   </p>
                 )}
+                {crewRows.length > 0 && (
+                  <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm max-w-2xl">
+                    {crewRows.map((r) => (
+                      <div key={r.label} className="flex gap-2 min-w-0">
+                        <dt className="text-los shrink-0">{r.label}:</dt>
+                        <dd className="min-w-0">
+                          {r.people.map((p, i) => (
+                            <span key={p.id}>
+                              {i > 0 && ", "}
+                              <Link to={`/kisi/${p.id}?rol=${r.rol}`} className="font-bold hover:text-isik">{p.name}</Link>
+                            </span>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {(data.production_companies?.length > 0 || countries.length > 0) && (
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {countries.map(([code, name]) => (
+                      <Link key={code} to={`/kesfet/ulke/${code}?ad=${encodeURIComponent(name)}&tur=${mediaType}`} className="chip-off !py-1 !px-3">
+                        🌍 {name}
+                      </Link>
+                    ))}
+                    {(data.production_companies ?? []).slice(0, 4).map((c) => (
+                      <Link key={c.id} to={`/kesfet/sirket/${c.id}?ad=${encodeURIComponent(c.name)}&tur=${mediaType}`} className="chip-off !py-1 !px-3">
+                        🎬 {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <WatchProviders region={data["watch/providers"]?.results?.[REGION]} />
               </div>
             )}
@@ -211,7 +265,32 @@ export default function Detail({ mediaType }) {
           />
         )}
 
+        {data && (
+          <section className="grid md:grid-cols-[1fr_320px] gap-8 bg-koltuk/40 rounded-2xl p-5 sm:p-6">
+            <div className="space-y-5">
+              <MediaStats logs={logs} media={media} />
+              <FriendsWatched logs={logs} />
+            </div>
+            <RatingHistogram logs={logs} />
+          </section>
+        )}
+
+        {keywords.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-sm font-bold text-los">Temalar</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {keywords.map((k) => (
+                <Link key={k.id} to={`/kesfet/tema/${k.id}?ad=${encodeURIComponent(k.name)}&tur=${mediaType}`} className="chip-off !py-1 !px-3 text-xs">
+                  {k.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {data && <MediaReviews logs={logs} />}
+
+        {data && <ListsWithMedia media={media} />}
 
         {cast.length > 0 && (
           <section className="space-y-6">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
 import { useProfile, useToast } from "../context/contexts";
-import { getInvite, joinList } from "../services/social";
+import { getInvite, joinList, notifyJoined } from "../services/social";
 import ProfileGate from "../components/social/ProfileGate";
 
 function Join({ id, code, invite }) {
@@ -15,6 +15,7 @@ function Join({ id, code, invite }) {
     setBusy(true);
     try {
       await joinList(id, code, profile);
+      notifyJoined(profile, id).catch(() => {});
       showToast(`"${invite.title}" listesine katıldın.`);
       navigate(`/liste/${id}`, { replace: true });
     } catch (error) {

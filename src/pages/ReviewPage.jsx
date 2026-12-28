@@ -22,7 +22,7 @@ export default function ReviewPage() {
       <div className="bg-koltuk/70 rounded-3xl px-5 sm:px-8">
         <LogCard log={log} full />
       </div>
-      <Comments kind="logs" id={log.id} ownerId={log.uid} />
+      <Comments kind="logs" id={log.id} ownerId={log.uid} title={log.media.title} />
     </div>
   );
 }

@@ -4,11 +4,13 @@ import { useAuth, useProfile, useToast } from "../../context/contexts";
 import { addComment, deleteComment, subscribeComments } from "../../services/social";
 import Avatar, { PersonName } from "../Avatar";
 import { timeAgo } from "./format";
+import RichText from "./RichText";
+import ReportButton from "./ReportButton";
 
 // ownerId: yorum silebilecek içerik sahibi
-export default function Comments({ kind, id, ownerId }) {
+export default function Comments({ kind, id, ownerId, title = "" }) {
   const { user } = useAuth();
-  const { profile } = useProfile();
+  const { profile, blocked } = useProfile();
   const showToast = useToast();
   const [comments, setComments] = useState([]);
   const [text, setText] = useState("");
@@ -24,37 +26,53 @@ export default function Comments({ kind, id, ownerId }) {
     if (!text.trim()) return;
     setSending(true);
     try {
-      await addComment(kind, id, profile, text);
+      await addComment(kind, id, profile, text, { to: ownerId, title });
       setText("");
     } catch (error) {
       console.error("Yorum gönderilemedi:", error);
-      showToast("Yorum gönderilemedi.", { type: "error" });
+      showToast(
+        blocked && error?.code === "permission-denied" ? "Bu içeriğe yorum yapamazsın." : "Yorum gönderilemedi.",
+        { type: "error" },
+      );
     }
     setSending(false);
   };
 
+  const visible = comments.filter((c) => !blocked.has(c.uid));
+  const removeComment = async (c) => {
+    try {
+      await deleteComment(kind, id, c.id);
+      showToast("Yorum silindi.");
+    } catch (error) {
+      console.error(error);
+      showToast("Yorum silinemedi.", { type: "error" });
+    }
+  };
+
   return (
     <section className="space-y-5">
-      <h2 className="text-3xl">Yorumlar {comments.length > 0 && <span className="text-los">({comments.length})</span>}</h2>
-      {comments.length === 0 && <p className="text-los text-sm">Henüz yorum yok. İlk yorumu sen yaz.</p>}
+      <h2 className="text-3xl">Yorumlar {visible.length > 0 && <span className="text-los">({visible.length})</span>}</h2>
+      {visible.length === 0 && <p className="text-los text-sm">Henüz yorum yok. İlk yorumu sen yaz.</p>}
       <ul className="space-y-4">
-        {comments.map((c) => (
+        {visible.map((c) => (
           <li key={c.id} className="flex gap-3">
             <Avatar person={c} size="w-9 h-9" />
             <div className="flex-1 min-w-0 bg-salon/60 rounded-2xl px-4 py-3">
               <div className="flex items-center gap-2 text-sm">
                 <PersonName person={c} />
                 <span className="text-los text-xs">{timeAgo(c.createdAt)}</span>
-                {user && (c.uid === user.uid || ownerId === user.uid) && (
-                  <button
-                    onClick={() => deleteComment(kind, id, c.id)}
-                    className="ml-auto text-xs text-los hover:text-kadife"
-                  >
-                    Sil
-                  </button>
-                )}
+                <span className="ml-auto flex items-center gap-3">
+                  {user && c.uid !== user.uid && (
+                    <ReportButton kind="comment" id={c.id} path={`${kind}/${id}/comments/${c.id}`} />
+                  )}
+                  {user && (c.uid === user.uid || ownerId === user.uid) && (
+                    <button onClick={() => removeComment(c)} className="text-xs text-los hover:text-kadife">
+                      Sil
+                    </button>
+                  )}
+                </span>
               </div>
-              <p className="text-sm mt-1 whitespace-pre-line break-words">{c.text}</p>
+              <RichText text={c.text} className="text-sm mt-1" />
             </div>
           </li>
         ))}
@@ -67,7 +85,7 @@ export default function Comments({ kind, id, ownerId }) {
             onChange={(e) => setText(e.target.value)}
             maxLength={1000}
             rows={2}
-            placeholder="Bir yorum yaz"
+            placeholder="Bir yorum yaz · @kullanıcıadı ile birini an"
             aria-label="Yorum"
             className="field flex-1 p-3 text-sm"
           />

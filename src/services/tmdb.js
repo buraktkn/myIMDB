@@ -17,7 +17,7 @@ export const tmdbPaths = {
     `/search/multi?include_adult=false&query=${encodeURIComponent(query)}&page=${page}`,
   discover: (
     mediaType,
-    { genre, age, platforms = [], cast = [], crew = [], yearFrom, yearTo, minRating, sort, lang },
+    { genre, age, platforms = [], cast = [], crew = [], yearFrom, yearTo, minRating, sort, lang, company, country, keyword },
     page = 1,
   ) => {
     const dateField = mediaType === "movie" ? "primary_release_date" : "first_air_date";
@@ -44,6 +44,9 @@ export const tmdbPaths = {
     // Gelecekteki yapımlar "en yeni"de en üste çıkmasın
     if (sort === "yeni" && !yearTo) params.set(`${dateField}.lte`, new Date().toISOString().slice(0, 10));
     if (lang) params.set("with_original_language", lang);
+    if (company) params.set("with_companies", company);
+    if (country) params.set("with_origin_country", country);
+    if (keyword) params.set("with_keywords", keyword);
     if (age) {
       params.set("certification_country", REGION);
       params.set("certification.lte", age);
@@ -66,7 +69,7 @@ export const tmdbPaths = {
   genres: (mediaType) => `/genre/${mediaType}/list`,
   trending: (mediaType) => `/trending/${mediaType}/week`,
   details: (mediaType, id) =>
-    `/${mediaType}/${id}?append_to_response=credits,videos,recommendations,watch/providers,${mediaType === "movie" ? "release_dates" : "content_ratings"}&include_video_language=tr,en`,
+    `/${mediaType}/${id}?append_to_response=credits,videos,recommendations,keywords,watch/providers,${mediaType === "movie" ? "release_dates" : "content_ratings"}&include_video_language=tr,en`,
 };
 
 // Oturum boyunca tutulur; geri dönünce sayfa beklemeden ve aynı konumda açılır.

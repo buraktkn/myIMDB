@@ -13,6 +13,10 @@ const dateOf = (m) => m.release_date || m.first_air_date || "";
 const ROLES = [
   { value: "yonetmen", label: "Yönettikleri" },
   { value: "oyuncu", label: "Oynadıkları" },
+  { value: "senarist", label: "Yazdıkları", jobs: ["Screenplay", "Writer", "Story", "Novel", "Author", "Teleplay"] },
+  { value: "goruntu", label: "Görüntü yönetmenliği", jobs: ["Director of Photography"] },
+  { value: "muzik", label: "Müzikleri", jobs: ["Original Music Composer", "Music", "Composer"] },
+  { value: "yapimci", label: "Yapımcılığı", jobs: ["Producer", "Executive Producer"] },
 ];
 const TYPES = [
   { value: "", label: "Tümü" },
@@ -75,7 +79,16 @@ export default function Person() {
       ![10767, 10763].some((g) => (m.genre_ids ?? []).includes(g)) &&
       !/^(him|her|them)sel(f|ves)\b|^self\b|kendisi/i.test(m.character ?? ""),
   );
-  const defaultRole = directed.length && (data?.known_for_department === "Directing" || !acted.length) ? "yonetmen" : "oyuncu";
+  const byRole = { yonetmen: directed, oyuncu: acted };
+  ROLES.filter((r) => r.jobs).forEach((r) => {
+    byRole[r.value] = collect(credits.crew, (m) => r.jobs.includes(m.job));
+  });
+  const DEPARTMENT_ROLE = { Directing: "yonetmen", Acting: "oyuncu", Writing: "senarist", Camera: "goruntu", Sound: "muzik", Production: "yapimci" };
+  const preferred = DEPARTMENT_ROLE[data?.known_for_department];
+  const defaultRole =
+    (preferred && byRole[preferred]?.length && preferred) ||
+    ROLES.map((r) => r.value).find((v) => byRole[v]?.length) ||
+    "oyuncu";
   const role = ROLES.some((r) => r.value === params.get("rol")) ? params.get("rol") : defaultRole;
   const type = params.get("tur") === "movie" || params.get("tur") === "tv" ? params.get("tur") : "";
   const sort = sorters[params.get("sirala")] ? params.get("sirala") : "yeni";
@@ -87,7 +100,7 @@ export default function Person() {
     setParams(next, { replace: true });
   };
 
-  const source = role === "yonetmen" ? directed : acted;
+  const source = byRole[role] ?? [];
   const items = source.filter((m) => !type || m.media_type === type).sort(sorters[sort]);
   const count = (list, t) => list.filter((m) => m.media_type === t).length;
 
@@ -131,7 +144,7 @@ export default function Person() {
           <section className="space-y-6">
             <div className="flex flex-wrap items-center gap-2">
               {ROLES.map((r) => {
-                const list = r.value === "yonetmen" ? directed : acted;
+                const list = byRole[r.value] ?? [];
                 if (!list.length) return null;
                 return (
                   <button
@@ -183,7 +196,7 @@ export default function Person() {
               Daha ayrıntılı arama için{" "}
               <Link
                 className="text-isik font-bold"
-                to={`/search?${new URLSearchParams({ [role === "yonetmen" ? "yonetmen" : "oyuncu"]: `${data.id}~${data.name}` })}`}
+                to={`/search?${new URLSearchParams({ [role === "oyuncu" ? "oyuncu" : "yonetmen"]: `${data.id}~${data.name}` })}`}
               >
                 Keşfet filtrelerinde aç
               </Link>

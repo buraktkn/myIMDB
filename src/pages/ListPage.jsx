@@ -11,6 +11,7 @@ import {
   removeEditor,
   saveListDetails,
   saveListItems,
+  cleanTags,
   subscribeList,
   VISIBILITY,
 } from "../services/social";
@@ -22,6 +23,9 @@ import MediaPicker from "../components/social/MediaPicker";
 import SortableItems from "../components/social/SortableItems";
 import Poster from "../components/Poster";
 import ShareButton from "../components/social/ShareButton";
+import ListProgress from "../components/social/ListProgress";
+import ReportButton from "../components/social/ReportButton";
+import TagInput, { TagChips } from "../components/social/TagInput";
 
 function DetailsForm({ list, isOwner, onDone }) {
   const showToast = useToast();
@@ -30,13 +34,14 @@ function DetailsForm({ list, isOwner, onDone }) {
     description: list.description || "",
     ranked: list.ranked,
     visibility: list.visibility,
+    tags: list.tags ?? [],
   });
   const set = (c) => setForm((f) => ({ ...f, ...c }));
 
   const save = async (e) => {
     e.preventDefault();
     try {
-      const changes = { title: form.title.trim(), description: form.description.trim(), ranked: form.ranked };
+      const changes = { title: form.title.trim(), description: form.description.trim(), ranked: form.ranked, tags: cleanTags(form.tags) };
       if (isOwner) changes.visibility = form.visibility;
       await saveListDetails(list.id, changes);
       onDone();
@@ -86,6 +91,7 @@ export function ListFields({ form, set, canChangeVisibility = true }) {
         />
         Sıralı liste (1, 2, 3… numaralı)
       </label>
+      <TagInput value={form.tags ?? []} onChange={(tags) => set({ tags })} />
       {canChangeVisibility && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-bold mb-1">Kimler görebilir?</legend>
@@ -282,8 +288,11 @@ export default function ListPage() {
             <span className="chip-off !py-1">{items.length} yapım</span>
             {list.ranked && <span className="chip-off !py-1">Sıralı</span>}
             <span className="chip-off !py-1">{VISIBILITY[list.visibility]}</span>
-            <LikeButton kind="lists" id={list.id} count={list.likeCount} className="ml-1" />
+            <LikeButton kind="lists" id={list.id} count={list.likeCount} ownerId={list.ownerId} title={list.title} className="ml-1" />
+            {!isEditor && <ReportButton kind="list" id={list.id} path={`lists/${list.id}`} className="ml-auto" />}
           </div>
+          {list.tags?.length > 0 && <TagChips tags={list.tags} />}
+          <ListProgress keys={items.map((i) => i.key)} className="max-w-md" />
         </header>
 
         {isEditor && (
@@ -348,7 +357,7 @@ export default function ListPage() {
           </div>
         )}
 
-        <Comments kind="lists" id={list.id} ownerId={list.ownerId} />
+        <Comments kind="lists" id={list.id} ownerId={list.ownerId} title={list.title} />
       </div>
 
       <aside className="space-y-3 lg:pt-24">

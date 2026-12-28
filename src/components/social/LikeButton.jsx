@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth, useToast } from "../../context/contexts";
+import { useAuth, useProfile, useToast } from "../../context/contexts";
 import { hasLiked, setLike } from "../../services/social";
 
 // kind: "logs" ya da "lists"
-export default function LikeButton({ kind, id, count = 0, className = "" }) {
+// ownerId ve title: beğenince içerik sahibine bildirim gider
+export default function LikeButton({ kind, id, count = 0, className = "", ownerId, title }) {
   const { user } = useAuth();
+  const { profile } = useProfile();
   const showToast = useToast();
   const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
@@ -36,7 +38,7 @@ export default function LikeButton({ kind, id, count = 0, className = "" }) {
     setLiked(next);
     setTotal((t) => t + (next ? 1 : -1));
     try {
-      await setLike(kind, id, user.uid, next);
+      await setLike(kind, id, user.uid, next, { profile, to: ownerId, title });
     } catch (error) {
       console.error("Beğeni kaydedilemedi:", error);
       setLiked(!next);

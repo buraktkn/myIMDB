@@ -6,7 +6,7 @@ import LogCard from "../components/social/LogCard";
 import ProfileGate from "../components/social/ProfileGate";
 
 function FriendsFeed() {
-  const { profile } = useProfile();
+  const { profile, blocked } = useProfile();
   const { data, loading } = useAsync(async () => {
     const following = await getFollowing(profile.id);
     return { following, logs: following.length ? await getFeed(following) : [] };
@@ -23,14 +23,15 @@ function FriendsFeed() {
     );
   }
   if (!data.logs.length) return <p className="text-los">Takip ettiklerin henüz bir şey kaydetmemiş.</p>;
-  return <div>{data.logs.map((log) => <LogCard key={log.id} log={log} />)}</div>;
+  return <div>{data.logs.filter((l) => !blocked.has(l.uid)).map((log) => <LogCard key={log.id} log={log} />)}</div>;
 }
 
 function Community() {
+  const { blocked } = useProfile();
   const { data, loading } = useAsync(getRecentReviews, []);
   if (loading) return <div className="skeleton h-64 rounded-2xl" />;
   if (!data?.length) return <p className="text-los">Henüz inceleme yazılmamış. İlk incelemeyi sen yaz!</p>;
-  return <div>{data.map((log) => <LogCard key={log.id} log={log} />)}</div>;
+  return <div>{data.filter((l) => !blocked.has(l.uid)).map((log) => <LogCard key={log.id} log={log} />)}</div>;
 }
 
 export default function Feed() {

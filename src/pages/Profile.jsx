@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAsync } from "../hooks/useAsync";
-import { useAuth, useProfile, useToast } from "../context/contexts";
+import { useAuth, useLibrary, useProfile, useToast } from "../context/contexts";
 import { mediaKey } from "../services/library";
 import { imageUrl } from "../services/tmdb";
 import {
@@ -12,6 +12,9 @@ import {
   getProfileByUsername,
   getPublicLists,
   getUserLogs,
+  getWatchlist,
+  block,
+  unblock,
   isFollowing,
   saveFavorites,
   unfollow,
@@ -26,8 +29,12 @@ import MediaPicker from "../components/social/MediaPicker";
 import ShareButton from "../components/social/ShareButton";
 import SortableItems from "../components/social/SortableItems";
 import { formatDay, MONTHS } from "../components/social/format";
+import DiaryCalendar from "../components/social/DiaryCalendar";
+import RandomPick from "../components/social/RandomPick";
+import ReportButton from "../components/social/ReportButton";
+import Poster from "../components/Poster";
 
-const TABS = { profil: "Profil", gunluk: "Günlük", incelemeler: "İncelemeler", listeler: "Listeler", takip: "Ağ" };
+const TABS = { profil: "Profil", gunluk: "Günlük", incelemeler: "İncelemeler", listeler: "Listeler", izlenecek: "İzleme listesi", takip: "Ağ" };
 
 function FollowButton({ target }) {
   const { user } = useAuth();
@@ -53,7 +60,7 @@ function FollowButton({ target }) {
     const next = !state;
     setState(next);
     try {
-      if (next) await follow(user.uid, target.id);
+      if (next) await follow(user.uid, target.id, profile);
       else await unfollow(user.uid, target.id);
     } catch (error) {
       console.error(error);
@@ -155,8 +162,119 @@ function Favorites({ profile, isMe }) {
   );
 }
 
+function Watchlist({ profile, isMe }) {
+  const { user } = useAuth();
+  const { items: library } = useLibrary();
+  const mine = library.filter((i) => i.status === "İzlenecek");
+  const theirs = useAsync(() => (isMe ? null : getWatchlist(profile.id)), [profile.id, isMe]);
+  const items = isMe ? mine : theirs.data ?? [];
+  const myKeys = new Set(mine.map(mediaKey));
+  const shared = !isMe && user ? items.filter((m) => myKeys.has(mediaKey(m))) : [];
+
+  if (!isMe && theirs.loading) return <div className="skeleton h-48 rounded-2xl" />;
+  if (!isMe && (theirs.error || !profile.watchlistPublic)) {
+    return <p className="text-los">{profile.displayName || profile.username} izleme listesini gizli tutuyor.</p>;
+  }
+  const grid = (list) => (
+    <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-3">
+      {list.map((m) => (
+        <Link key={mediaKey(m)} to={`/${m.media_type}/${m.id}`} className="group space-y-1" title={m.title}>
+          <div className="rounded-lg overflow-hidden group-hover:-translate-y-1 transition"><Poster path={m.poster_path} title={m.title} /></div>
+          <p className="text-[11px] font-bold line-clamp-1 group-hover:text-isik">{m.title}</p>
+        </Link>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="space-y-10">
+      {isMe && (
+        <p className="text-sm text-los">
+          {profile.watchlistPublic
+            ? "İzleme listen profilinde herkese açık."
+            : "İzleme listeni sadece sen görüyorsun."}{" "}
+          <Link to="/ayarlar" className="text-isik font-bold">Ayarlardan değiştir</Link>
+        </p>
+      )}
+      {shared.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h2 className="text-3xl">İkinizin de izlemek istedikleri ({shared.length})</h2>
+            <RandomPick items={shared} label="🎲 Birlikte ne izleyelim?" />
+          </div>
+          {grid(shared)}
+        </section>
+      )}
+      <section className="space-y-4">
+        <div className="flex items-center gap-3 flex-wrap">
+          <h2 className="text-3xl">İzleme listesi ({items.length})</h2>
+          <RandomPick items={items} />
+        </div>
+        {items.length ? grid(items) : <p className="text-los">İzleme listesi boş.</p>}
+      </section>
+    </div>
+  );
+}
+
+function BlockButton({ target }) {
+  const { user } = useAuth();
+  const { blocked } = useProfile();
+  const showToast = useToast();
+  const [asking, setAsking] = useState(false);
+  if (!user || user.uid === target.id) return null;
+  const isBlocked = blocked.has(target.id);
+  const run = async () => {
+    try {
+      if (isBlocked) {
+        await unblock(user.uid, target.id);
+        showToast("Engel kaldırıldı.");
+      } else {
+        await block(user.uid, target);
+        showToast(`${target.displayName || target.username} engellendi.`);
+      }
+    } catch (error) {
+      console.error(error);
+      showToast("İşlem yapılamadı.", { type: "error" });
+    }
+    setAsking(false);
+  };
+  return (
+    <>
+      <button onClick={() => (isBlocked ? run() : setAsking(true))} className="text-xs text-los hover:text-kadife">
+        {isBlocked ? "Engeli kaldır" : "Engelle"}
+      </button>
+      <Dialog open={asking} onClose={() => setAsking(false)} title="Engellensin mi?">
+        <p className="text-los text-sm">
+          {target.displayName || target.username} artık seni takip edemez, incelemelerine ve listelerine yorum yapamaz.
+          Onun yorumlarını ve incelemelerini görmezsin. Karşılıklı takipler kalkar. Engellediğini kendisine bildirmeyiz.
+        </p>
+        <div className="flex gap-3">
+          <button onClick={() => setAsking(false)} className="btn-cam flex-1" autoFocus>Vazgeç</button>
+          <button onClick={run} className="btn flex-1 bg-kadife text-white">Engelle</button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
 function Diary({ logs, isMe, onEdit }) {
+  const [view, setView] = useState("liste");
   if (!logs.length) return <p className="text-los">Günlük henüz boş.</p>;
+  const toggle = (
+    <div className="flex gap-2">
+      {[["liste", "Liste"], ["takvim", "Takvim"]].map(([v, l]) => (
+        <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={view === v ? "chip-on" : "chip-off"}>{l}</button>
+      ))}
+    </div>
+  );
+  if (view === "takvim") {
+    return (
+      <div className="space-y-6">
+        {toggle}
+        <DiaryCalendar logs={logs} />
+      </div>
+    );
+  }
   const groups = [];
   logs.forEach((log) => {
     const month = log.watchedOn?.slice(0, 7) ?? "";
@@ -167,6 +285,7 @@ function Diary({ logs, isMe, onEdit }) {
 
   return (
     <div className="space-y-8">
+      {toggle}
       {groups.map(({ month, logs: monthLogs }) => {
         const [y, m] = month.split("-").map(Number);
         return (
@@ -179,7 +298,7 @@ function Diary({ logs, isMe, onEdit }) {
                     {Number(log.watchedOn.slice(8))}
                   </span>
                   <Link to={`/${log.media.media_type}/${log.media.id}`} className="shrink-0">
-                    <img src={imageUrl(log.media.poster_path, "w92")} alt="" className="w-9 rounded aspect-[2/3] object-cover bg-cizgi" />
+                    <img src={imageUrl(log.poster || log.media.poster_path, "w92")} alt="" className="w-9 rounded aspect-[2/3] object-cover bg-cizgi" />
                   </Link>
                   <Link to={`/${log.media.media_type}/${log.media.id}`} className="flex-1 min-w-0 font-bold truncate hover:text-isik">
                     {log.media.title} <span className="text-los font-normal text-sm">{log.media.year}</span>
@@ -285,7 +404,14 @@ export default function Profile() {
   };
 
   return (
-    <div className="wrap pt-28 sm:pt-36 pb-16 space-y-10">
+    <div className="relative">
+      {profile.backdrop && (
+        <div className="absolute inset-x-0 top-0 h-[55svh] -z-0 pointer-events-none" aria-hidden="true">
+          <img src={imageUrl(profile.backdrop, "w1280")} alt="" className="w-full h-full object-cover opacity-50" />
+          <div className="absolute inset-0 bg-gradient-to-t from-salon via-salon/70 to-salon/20" />
+        </div>
+      )}
+    <div className="wrap relative pt-28 sm:pt-36 pb-16 space-y-10">
       <header className="rise flex flex-col sm:flex-row sm:items-center gap-6">
         <Avatar person={profile} size="w-24 h-24 sm:w-28 sm:h-28" link={false} ring />
         <div className="flex-1 min-w-0 space-y-2">
@@ -302,6 +428,10 @@ export default function Profile() {
             url={`${window.location.origin}/u/${profile.username}`}
             className="btn-cam"
           />
+          <span className="flex items-center gap-3 w-full sm:w-auto">
+            <BlockButton target={profile} />
+            {user && !isMe && <ReportButton kind="profile" id={profile.id} path={`profiles/${profile.id}`} />}
+          </span>
         </div>
       </header>
 
@@ -338,7 +468,8 @@ export default function Profile() {
             {label}
           </button>
         ))}
-        <Link to={`/u/${profile.username}/yil/${year}`} className="chip-off">✨ {year} özeti</Link>
+        <Link to={`/u/${profile.username}/yil/${year}`} className="chip-off whitespace-nowrap">✨ {year} özeti</Link>
+        <Link to={`/u/${profile.username}/istatistik`} className="chip-off whitespace-nowrap">📊 İstatistikler</Link>
       </nav>
 
       {tab === "profil" && (
@@ -400,6 +531,8 @@ export default function Profile() {
           <p className="text-los">Herkese açık liste yok.</p>
         ))}
 
+      {tab === "izlenecek" && <Watchlist profile={profile} isMe={isMe} />}
+
       {tab === "takip" && network.data && (
         <div className="grid md:grid-cols-2 gap-10">
           <section className="space-y-4">
@@ -416,6 +549,7 @@ export default function Profile() {
       {editing && (
         <LogDialog open onClose={closeEdit} media={editing.media} existing={editing} />
       )}
+    </div>
     </div>
   );
 }

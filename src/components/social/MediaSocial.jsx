@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../../context/contexts";
+import { useAuth, useProfile } from "../../context/contexts";
 import LogCard from "./LogCard";
 import LogDialog from "./LogDialog";
 import AddToListDialog from "./AddToListDialog";
@@ -59,7 +59,8 @@ export function CommunityScore({ logs }) {
 }
 
 export function MediaReviews({ logs }) {
-  const reviews = logs.filter((l) => l.review);
+  const { blocked } = useProfile();
+  const reviews = logs.filter((l) => l.review && !blocked.has(l.uid));
   const sorted = [...reviews].sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0));
   return (
     <section className="space-y-4">

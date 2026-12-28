@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useLibrary } from "../context/contexts";
 import { STATUSES } from "../services/library";
+import RandomPick from "../components/social/RandomPick";
 import EpisodeProgress from "../components/EpisodeProgress";
 import MediaCard, { MediaGrid } from "../components/MediaCard";
 import PosterWall from "../components/PosterWall";
@@ -87,7 +88,13 @@ export default function Library() {
   return (
     <div className="wrap pt-32 pb-16 space-y-8">
       <div className="rise flex flex-wrap justify-between items-end gap-6">
-        <h1 className="text-6xl sm:text-8xl">Kütüphanem</h1>
+        <div className="space-y-4">
+          <h1 className="text-6xl sm:text-8xl">Kütüphanem</h1>
+          <RandomPick
+            items={items.filter((i) => statusOf(i) === "İzlenecek")}
+            label="🎲 İzleneceklerden rastgele seç"
+          />
+        </div>
         <dl className="flex gap-8">
           {stats.map(({ label, value }) => (
             <div key={label} className="flex flex-col-reverse">
